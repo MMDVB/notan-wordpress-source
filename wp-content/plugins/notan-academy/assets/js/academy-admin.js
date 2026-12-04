@@ -1,7 +1,7 @@
 (function () {
 	'use strict';
 
-	var strings = window.notanAcademyAdminMedia || {
+	var mediaStrings = window.notanAcademyAdminMedia || {
 		modalTitle: 'انتخاب یا بارگذاری تصویر دوره',
 		buttonText: 'انتخاب تصویر دوره',
 		selectLabel: 'انتخاب از کتابخانه رسانه',
@@ -9,6 +9,221 @@
 		emptyText: 'هنوز تصویری برای این دوره انتخاب نشده است.',
 		invalidTypeError: 'لطفاً فقط یک فایل تصویر معتبر (JPG، PNG، WEBP یا GIF) انتخاب کنید.'
 	};
+
+	var uiStrings = window.notanAcademyAdminUI || {
+		confirmDefault: 'آیا از انجام این عملیات اطمینان دارید؟',
+		loadingLabel: 'در حال پردازش...'
+	};
+
+	function initSidebarDrawer() {
+		var wrap = document.querySelector('.notan-admin-wrap');
+		var toggleBtn = document.querySelector('[data-notan-sidebar-toggle]');
+		var closeBtn = document.querySelector('[data-notan-sidebar-close]');
+		var backdrop = document.querySelector('[data-notan-sidebar-backdrop]');
+
+		if (!wrap || !toggleBtn) {
+			return;
+		}
+
+		function setSidebarOpen(open) {
+			if (open) {
+				wrap.classList.add('is-sidebar-open');
+				toggleBtn.setAttribute('aria-expanded', 'true');
+			} else {
+				wrap.classList.remove('is-sidebar-open');
+				toggleBtn.setAttribute('aria-expanded', 'false');
+			}
+		}
+
+		toggleBtn.addEventListener('click', function () {
+			setSidebarOpen(!wrap.classList.contains('is-sidebar-open'));
+		});
+
+		if (closeBtn) {
+			closeBtn.addEventListener('click', function () {
+				setSidebarOpen(false);
+			});
+		}
+
+		if (backdrop) {
+			backdrop.addEventListener('click', function () {
+				setSidebarOpen(false);
+			});
+		}
+
+		document.addEventListener('keydown', function (ev) {
+			if (ev.key === 'Escape' && wrap.classList.contains('is-sidebar-open')) {
+				setSidebarOpen(false);
+			}
+		});
+	}
+
+	function initFormDrawers() {
+		var toggles = document.querySelectorAll('[data-notan-drawer-toggle]');
+		var closes = document.querySelectorAll('[data-notan-drawer-close]');
+
+		function setDrawerState(drawer, open, shouldScroll) {
+			if (!drawer) {
+				return;
+			}
+			if (open) {
+				drawer.hidden = false;
+				drawer.classList.add('is-open');
+				drawer.setAttribute('data-open', 'true');
+				if (shouldScroll && typeof drawer.scrollIntoView === 'function') {
+					drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				}
+				var firstField = drawer.querySelector('input:not([type="hidden"]), select, textarea');
+				if (firstField && shouldScroll) {
+					setTimeout(function () {
+						firstField.focus();
+					}, 120);
+				}
+			} else {
+				drawer.hidden = true;
+				drawer.classList.remove('is-open');
+				drawer.setAttribute('data-open', 'false');
+			}
+		}
+
+		for (var i = 0; i < toggles.length; i++) {
+			toggles[i].addEventListener('click', function (ev) {
+				var targetId = ev.currentTarget.getAttribute('data-notan-drawer-toggle');
+				if (!targetId) {
+					return;
+				}
+				var drawer = document.getElementById(targetId);
+				if (!drawer) {
+					return;
+				}
+				var isOpen = drawer.classList.contains('is-open') && !drawer.hidden;
+				setDrawerState(drawer, !isOpen, !isOpen);
+			});
+		}
+
+		for (var j = 0; j < closes.length; j++) {
+			closes[j].addEventListener('click', function (ev) {
+				var targetId = ev.currentTarget.getAttribute('data-notan-drawer-close');
+				var drawer = targetId ? document.getElementById(targetId) : ev.currentTarget.closest('[data-notan-drawer]');
+				setDrawerState(drawer, false, false);
+			});
+		}
+
+		document.addEventListener('keydown', function (ev) {
+			if (ev.key !== 'Escape') {
+				return;
+			}
+			var openDrawers = document.querySelectorAll('[data-notan-drawer].is-open');
+			for (var k = 0; k < openDrawers.length; k++) {
+				// Leave auto-opened edit drawers open unless user explicitly clicks back.
+				if (openDrawers[k].getAttribute('data-open') === 'true' && !openDrawers[k].querySelector('[data-notan-drawer-close]')) {
+					continue;
+				}
+				setDrawerState(openDrawers[k], false, false);
+			}
+		});
+	}
+
+	function initConfirmModal() {
+		var modal = document.getElementById('notan-admin-confirm-modal');
+		var msgEl = modal ? modal.querySelector('[data-notan-confirm-message]') : null;
+		var acceptBtn = modal ? modal.querySelector('[data-notan-confirm-accept]') : null;
+		var cancelBtns = modal ? modal.querySelectorAll('[data-notan-confirm-cancel]') : [];
+		var pendingForm = null;
+
+		function closeModal() {
+			if (!modal) {
+				return;
+			}
+			modal.hidden = true;
+			pendingForm = null;
+		}
+
+		if (cancelBtns.length) {
+			for (var i = 0; i < cancelBtns.length; i++) {
+				cancelBtns[i].addEventListener('click', closeModal);
+			}
+		}
+
+		if (modal) {
+			modal.addEventListener('click', function (ev) {
+				if (ev.target === modal) {
+					closeModal();
+				}
+			});
+		}
+
+		if (acceptBtn) {
+			acceptBtn.addEventListener('click', function () {
+				if (!pendingForm) {
+					closeModal();
+					return;
+				}
+				var targetForm = pendingForm;
+				targetForm.setAttribute('data-notan-confirmed', '1');
+				closeModal();
+				targetForm.submit();
+			});
+		}
+
+		document.addEventListener('keydown', function (ev) {
+			if (ev.key === 'Escape' && modal && !modal.hidden) {
+				closeModal();
+			}
+		});
+
+		document.addEventListener('submit', function (ev) {
+			var form = ev.target;
+			if (!form || form.tagName !== 'FORM') {
+				return;
+			}
+			var confirmText = form.getAttribute('data-notan-confirm');
+			if (!confirmText || form.getAttribute('data-notan-confirmed') === '1') {
+				return;
+			}
+			if (!modal || !msgEl || !acceptBtn) {
+				if (!window.confirm(confirmText || uiStrings.confirmDefault)) {
+					ev.preventDefault();
+				}
+				return;
+			}
+			ev.preventDefault();
+			pendingForm = form;
+			msgEl.textContent = confirmText || uiStrings.confirmDefault;
+			modal.hidden = false;
+			acceptBtn.focus();
+		});
+	}
+
+	function initFormPendingState() {
+		var wrap = document.querySelector('.notan-admin-wrap');
+		if (!wrap) {
+			return;
+		}
+		wrap.addEventListener('submit', function (ev) {
+			var form = ev.target;
+			if (!form || form.tagName !== 'FORM') {
+				return;
+			}
+			if (ev.defaultPrevented || form.hasAttribute('data-notan-no-loading')) {
+				return;
+			}
+			if (form.getAttribute('data-notan-confirm') && form.getAttribute('data-notan-confirmed') !== '1') {
+				return;
+			}
+			var opInput = form.querySelector('input[name="notan_admin_op"]');
+			if (opInput && String(opInput.value).indexOf('export_') === 0) {
+				return;
+			}
+			var submitter = ev.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+			if (submitter) {
+				setTimeout(function () {
+					submitter.disabled = true;
+					submitter.setAttribute('aria-busy', 'true');
+				}, 10);
+			}
+		});
+	}
 
 	function initCourseMediaPicker(picker) {
 		var idInput = picker.querySelector('[data-notan-media-id]');
@@ -45,7 +260,7 @@
 			img.alt = altText || '';
 			previewBox.appendChild(img);
 			previewBox.classList.add('has-image');
-			selectBtn.textContent = strings.changeLabel;
+			selectBtn.textContent = mediaStrings.changeLabel;
 			removeBtn.style.display = '';
 			if (fileNameEl) {
 				fileNameEl.textContent = captionText || '';
@@ -57,10 +272,10 @@
 			previewBox.innerHTML = '';
 			var emptySpan = document.createElement('span');
 			emptySpan.className = 'notan-media-empty-label';
-			emptySpan.textContent = strings.emptyText;
+			emptySpan.textContent = mediaStrings.emptyText;
 			previewBox.appendChild(emptySpan);
 			previewBox.classList.remove('has-image');
-			selectBtn.textContent = strings.selectLabel;
+			selectBtn.textContent = mediaStrings.selectLabel;
 			removeBtn.style.display = 'none';
 			if (fileNameEl) {
 				fileNameEl.textContent = '';
@@ -81,9 +296,9 @@
 
 			if (!mediaFrame) {
 				mediaFrame = window.wp.media({
-					title: strings.modalTitle,
+					title: mediaStrings.modalTitle,
 					library: { type: 'image' },
-					button: { text: strings.buttonText },
+					button: { text: mediaStrings.buttonText },
 					multiple: false
 				});
 
@@ -97,7 +312,7 @@
 						return;
 					}
 					if (attachment.type && attachment.type !== 'image') {
-						setError(strings.invalidTypeError);
+						setError(mediaStrings.invalidTypeError);
 						return;
 					}
 
@@ -152,7 +367,7 @@
 				}
 				var allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 				if (file.type && allowed.indexOf(file.type.toLowerCase()) === -1) {
-					setError(strings.invalidTypeError);
+					setError(mediaStrings.invalidTypeError);
 					fileInput.value = '';
 					return;
 				}
@@ -178,6 +393,11 @@
 	}
 
 	document.addEventListener('DOMContentLoaded', function () {
+		initSidebarDrawer();
+		initFormDrawers();
+		initConfirmModal();
+		initFormPendingState();
+
 		var pickers = document.querySelectorAll('[data-notan-course-media]');
 		for (var i = 0; i < pickers.length; i++) {
 			initCourseMediaPicker(pickers[i]);

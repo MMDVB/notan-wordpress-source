@@ -55,6 +55,24 @@ class AdminMenuController {
 		add_action( 'admin_menu', array( $this, 'register_submenus' ), 20 );
 		add_action( 'admin_init', array( $this, 'handle_post_actions' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_filter( 'admin_body_class', array( $this, 'filter_admin_body_class' ) );
+	}
+
+	/**
+	 * Hide default WordPress left/right admin sidebar strictly on NOTAN Academy pages.
+	 *
+	 * @param string $classes Existing body classes.
+	 * @return string
+	 */
+	public function filter_admin_body_class( $classes ) {
+		if ( ! is_admin() ) {
+			return $classes;
+		}
+		$page = isset( $_GET['page'] ) ? sanitize_key( (string) wp_unslash( $_GET['page'] ) ) : '';
+		if ( 0 === strpos( $page, 'notan-academy' ) ) {
+			$classes .= ' notan-admin-immersive ';
+		}
+		return $classes;
 	}
 
 	/**
@@ -162,7 +180,8 @@ class AdminMenuController {
 	}
 
 	public function enqueue_assets( $hook ) {
-		if ( false === strpos( (string) $hook, 'notan-academy' ) ) {
+		$page = isset( $_GET['page'] ) ? sanitize_key( (string) wp_unslash( $_GET['page'] ) ) : '';
+		if ( false === strpos( (string) $hook, 'notan-academy' ) && 0 !== strpos( $page, 'notan-academy' ) ) {
 			return;
 		}
 		wp_enqueue_style(
@@ -178,15 +197,29 @@ class AdminMenuController {
 			NOTAN_ACADEMY_VERSION
 		);
 
-		if ( false !== strpos( (string) $hook, 'notan-academy-courses' ) ) {
+		$is_courses_page = ( false !== strpos( (string) $hook, 'notan-academy-courses' ) || 'notan-academy-courses' === $page );
+		if ( $is_courses_page ) {
 			wp_enqueue_media();
-			wp_enqueue_script(
-				'notan-academy-admin',
-				NOTAN_ACADEMY_URL . 'assets/js/academy-admin.js',
-				array(),
-				NOTAN_ACADEMY_VERSION,
-				true
-			);
+		}
+
+		wp_enqueue_script(
+			'notan-academy-admin',
+			NOTAN_ACADEMY_URL . 'assets/js/academy-admin.js',
+			array(),
+			NOTAN_ACADEMY_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'notan-academy-admin',
+			'notanAcademyAdminUI',
+			array(
+				'confirmDefault' => __( 'آیا از انجام این عملیات اطمینان دارید؟', 'notan-academy' ),
+				'loadingLabel'   => __( 'در حال پردازش...', 'notan-academy' ),
+			)
+		);
+
+		if ( $is_courses_page ) {
 			wp_localize_script(
 				'notan-academy-admin',
 				'notanAcademyAdminMedia',
