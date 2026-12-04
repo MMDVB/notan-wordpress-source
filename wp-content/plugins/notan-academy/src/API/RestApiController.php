@@ -542,10 +542,14 @@ class RestApiController {
 		return $this->respond( $course );
 	}
 	public function create_course( WP_REST_Request $r ) {
-		return $this->respond( $this->container->get( 'course_service' )->create_course( $r->get_params() ), 201 );
+		$files = $r->get_file_params();
+		$file  = isset( $files['thumbnail_file'] ) ? $files['thumbnail_file'] : null;
+		return $this->respond( $this->container->get( 'course_service' )->create_course( $r->get_params(), $file ), 201 );
 	}
 	public function update_course( WP_REST_Request $r ) {
-		return $this->respond( $this->container->get( 'course_service' )->update_course( absint( $r['id'] ), $r->get_params() ) );
+		$files = $r->get_file_params();
+		$file  = isset( $files['thumbnail_file'] ) ? $files['thumbnail_file'] : null;
+		return $this->respond( $this->container->get( 'course_service' )->update_course( absint( $r['id'] ), $r->get_params(), $file ) );
 	}
 	public function delete_course( WP_REST_Request $r ) {
 		$hard = ! empty( $r->get_param( 'hard' ) );

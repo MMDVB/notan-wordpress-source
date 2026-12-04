@@ -23,6 +23,7 @@ use NotanAcademy\Repositories\CourseSessionRepository;
 use NotanAcademy\Security\AuditLogger;
 use NotanAcademy\Security\InputValidator;
 use NotanAcademy\Security\PermissionService;
+use NotanAcademy\Security\UploadGuard;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,6 +36,12 @@ class CourseService {
 	const ALLOWED_DIFFICULTIES = array( 'beginner', 'intermediate', 'advanced' );
 	const ALLOWED_STATUSES     = array( 'draft', 'published', 'completed', 'archived' );
 	const ALLOWED_DELIVERY     = array( 'online', 'in_person', 'video', 'document' );
+	const COURSE_IMAGE_MIMES   = array(
+		'jpg|jpeg|jpe' => 'image/jpeg',
+		'png'          => 'image/png',
+		'webp'         => 'image/webp',
+		'gif'          => 'image/gif',
+	);
 
 	private $courses;
 	private $sessions;
@@ -182,10 +189,11 @@ class CourseService {
 	/**
 	 * Create a native course.
 	 *
-	 * @param array<string, mixed> $data Course attributes.
+	 * @param array<string, mixed>      $data Course attributes.
+	 * @param array<string, mixed>|null $file Optional uploaded image file (`$_FILES['thumbnail_file']`).
 	 * @return array<string, mixed>|WP_Error
 	 */
-	public function create_course( array $data ) {
+	public function create_course( array $data, $file = null ) {
 		$actor_id = get_current_user_id();
 		$allowed  = $this->permissions->authorize_or_wp_error(
 			$this->permissions->has_cap( $actor_id, 'notan_manage_classes' ) || $this->permissions->can_manage_academy( $actor_id ),
@@ -235,6 +243,11 @@ class CourseService {
 			$status = $st_ok;
 		}
 
+		$thumbnail_id = $this->resolve_thumbnail_id( $data, $file, 0 );
+		if ( is_wp_error( $thumbnail_id ) ) {
+			return $thumbnail_id;
+		}
+
 		$category = ! empty( $data['category'] ) ? sanitize_key( (string) $data['category'] ) : 'general';
 		$now      = current_time( 'mysql' );
 
@@ -260,7 +273,7 @@ class CourseService {
 			'capacity'          => max( 0, absint( isset( $data['capacity'] ) ? $data['capacity'] : 0 ) ),
 			'price_toman'       => max( 0, absint( isset( $data['price_toman'] ) ? $data['price_toman'] : 0 ) ),
 			'wc_product_id'     => max( 0, absint( isset( $data['wc_product_id'] ) ? $data['wc_product_id'] : 0 ) ),
-			'thumbnail_id'      => max( 0, absint( isset( $data['thumbnail_id'] ) ? $data['thumbnail_id'] : 0 ) ),
+			'thumbnail_id'      => (int) $thumbnail_id,
 			'visibility'        => ( static function ( $v ) {
 				$v = sanitize_key( (string) $v );
 				return in_array( $v, array( 'public', 'private' ), true ) ? $v : 'public';
@@ -294,11 +307,12 @@ class CourseService {
 	/**
 	 * Update an existing native course enforcing course management or coach ownership.
 	 *
-	 * @param int                  $course_id Course ID.
-	 * @param array<string, mixed> $data      Fields to update.
+	 * @param int                       $course_id Course ID.
+	 * @param array<string, mixed>      $data      Fields to update.
+	 * @param array<string, mixed>|null $file      Optional uploaded image file (`$_FILES['thumbnail_file']`).
 	 * @return array<string, mixed>|WP_Error
 	 */
-	public function update_course( $course_id, array $data ) {
+	public function update_course( $course_id, array $data, $file = null ) {
 		$actor_id  = get_current_user_id();
 		$course_id = absint( $course_id );
 
@@ -344,10 +358,17 @@ class CourseService {
 		if ( isset( $data['audience'] ) ) {
 			$update['audience_json'] = (string) wp_json_encode( $this->sanitize_string_list( $data['audience'] ), JSON_UNESCAPED_UNICODE );
 		}
-		foreach ( array( 'sport_id', 'coach_user_id', 'capacity', 'price_toman', 'wc_product_id', 'thumbnail_id' ) as $int_field ) {
+		foreach ( array( 'sport_id', 'coach_user_id', 'capacity', 'price_toman', 'wc_product_id' ) as $int_field ) {
 			if ( isset( $data[ $int_field ] ) ) {
 				$update[ $int_field ] = max( 0, absint( $data[ $int_field ] ) );
 			}
+		}
+		if ( UploadGuard::has_upload_payload( $file ) || ! empty( $data['remove_thumbnail'] ) || isset( $data['thumbnail_id'] ) ) {
+			$resolved_thumb = $this->resolve_thumbnail_id( $data, $file, (int) ( $existing->thumbnail_id ?? 0 ) );
+			if ( is_wp_error( $resolved_thumb ) ) {
+				return $resolved_thumb;
+			}
+			$update['thumbnail_id'] = (int) $resolved_thumb;
 		}
 		if ( isset( $data['course_type'] ) && '' !== (string) $data['course_type'] ) {
 			$ct_ok = InputValidator::validate_enum( $data['course_type'], self::ALLOWED_COURSE_TYPES );
@@ -879,6 +900,7 @@ class CourseService {
 			$sessions      = $this->list_sessions( (int) $enr->course_id );
 			$completed_ids = json_decode( (string) ( $enr->completed_sessions_json ?? '[]' ), true );
 			$completed_ids = is_array( $completed_ids ) ? array_map( 'absint', $completed_ids ) : array();
+			$thumb_id      = (int) ( $enr->thumbnail_id ?? 0 );
 
 			$out[] = array(
 				'enrollment_id'      => (int) $enr->id,
@@ -893,6 +915,8 @@ class CourseService {
 				'coach_user_id'      => (int) ( $enr->coach_user_id ?? 0 ),
 				'coach_name'         => (string) ( $enr->coach_name ?? '' ),
 				'sport_name'         => (string) ( $enr->sport_name ?? '' ),
+				'thumbnail_id'       => $thumb_id,
+				'thumbnail_url'      => $this->resolve_thumbnail_url( $thumb_id, 'medium_large' ),
 				'status'             => (string) $enr->status,
 				'progress_percent'   => (int) $enr->progress_percent,
 				'completed_sessions' => $completed_ids,
@@ -983,9 +1007,8 @@ class CourseService {
 			$coach_name = $cu ? (string) $cu->display_name : '';
 		}
 
-		$thumb_url = (int) ( $row->thumbnail_id ?? 0 ) > 0 && function_exists( 'wp_get_attachment_image_url' )
-			? (string) wp_get_attachment_image_url( (int) $row->thumbnail_id, 'medium_large' )
-			: '';
+		$thumb_id  = (int) ( $row->thumbnail_id ?? 0 );
+		$thumb_url = $this->resolve_thumbnail_url( $thumb_id, 'medium_large' );
 
 		$categories = self::get_category_labels();
 		$diffs      = self::get_difficulty_labels();
@@ -1092,5 +1115,67 @@ class CourseService {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Resolve and validate the course featured image attachment ID from uploaded file, Media Library ID, or explicit removal.
+	 *
+	 * @param array<string, mixed>      $data        Submitted course payload.
+	 * @param array<string, mixed>|null $file        Optional uploaded image (`$_FILES['thumbnail_file']`).
+	 * @param int                       $fallback_id Existing attachment ID to preserve when no media change was requested.
+	 * @return int|WP_Error
+	 */
+	private function resolve_thumbnail_id( array $data, $file = null, $fallback_id = 0 ) {
+		if ( ! empty( $data['remove_thumbnail'] ) && ! UploadGuard::has_upload_payload( $file ) ) {
+			return 0;
+		}
+
+		if ( UploadGuard::has_upload_payload( $file ) ) {
+			$uploaded = UploadGuard::upload_media( $file, UploadGuard::DEFAULT_MAX_BYTES, self::COURSE_IMAGE_MIMES );
+			if ( is_wp_error( $uploaded ) ) {
+				return $uploaded;
+			}
+			return (int) $uploaded['attachment_id'];
+		}
+
+		if ( isset( $data['thumbnail_id'] ) ) {
+			$thumb_id = max( 0, absint( $data['thumbnail_id'] ) );
+			if ( $thumb_id > 0 && function_exists( 'get_post' ) && function_exists( 'wp_attachment_is_image' ) ) {
+				$post = get_post( $thumb_id );
+				if ( $post ) {
+					if ( 'attachment' !== (string) $post->post_type || ! wp_attachment_is_image( $thumb_id ) ) {
+						return new WP_Error(
+							'invalid_course_thumbnail',
+							__( 'فایل انتخاب‌شده یک تصویر معتبر در کتابخانه رسانه نیست.', 'notan-academy' )
+						);
+					}
+				}
+			}
+			return $thumb_id;
+		}
+
+		return max( 0, absint( $fallback_id ) );
+	}
+
+	/**
+	 * Resolve the public image URL for a WordPress attachment ID with safe fallback.
+	 *
+	 * @param int    $attachment_id WordPress media attachment ID.
+	 * @param string $size          Registered image size.
+	 * @return string
+	 */
+	private function resolve_thumbnail_url( $attachment_id, $size = 'medium_large' ) {
+		$attachment_id = absint( $attachment_id );
+		if ( $attachment_id <= 0 ) {
+			return '';
+		}
+		$url = '';
+		if ( function_exists( 'wp_get_attachment_image_url' ) ) {
+			$url = (string) wp_get_attachment_image_url( $attachment_id, $size );
+		}
+		if ( '' === $url && function_exists( 'wp_get_attachment_url' ) ) {
+			$url = (string) wp_get_attachment_url( $attachment_id );
+		}
+		return $url;
 	}
 }

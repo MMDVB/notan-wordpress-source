@@ -277,6 +277,7 @@ class NativeCoursesAndUpgradeTest extends TestCase {
 						$copy->category     = $c ? $c->category : 'general';
 						$copy->course_type  = $c ? $c->course_type : 'online';
 						$copy->difficulty   = $c ? $c->difficulty : 'intermediate';
+						$copy->thumbnail_id = $c ? (int) ( $c->thumbnail_id ?? 0 ) : 0;
 						$out[]              = $copy;
 					}
 				}
@@ -543,5 +544,102 @@ class NativeCoursesAndUpgradeTest extends TestCase {
 		$this->assertIsArray( $applied );
 		$this->assertTrue( $applied['applied'] );
 		$this->assertSame( '3.0.0', get_option( 'notan_academy_db_version' ) );
+	}
+
+	public function test_course_featured_image_upload_selection_update_and_removal() {
+		global $notan_test_store;
+
+		$this->wire_in_memory_course_db();
+		$this->make_user( 10, RoleManager::ROLE_ACADEMY_MANAGER );
+		$this->make_user( 201, RoleManager::ROLE_ATHLETE );
+
+		$notan_test_store['attachment_urls'][501] = 'https://example.test/wp-content/uploads/course-cover-1.jpg';
+		$notan_test_store['attachment_urls'][502] = 'https://example.test/wp-content/uploads/course-cover-2.png';
+		$notan_test_store['attachment_urls'][503] = 'https://example.test/wp-content/uploads/course-cover-upload.png';
+
+		$service = $this->make_course_service();
+		wp_set_current_user( 10 );
+
+		// 1. Create course with Media Library thumbnail_id = 501.
+		$created = $service->create_course(
+			array(
+				'title'        => 'دوره بدنسازی با تصویر شاخص',
+				'status'       => 'published',
+				'thumbnail_id' => 501,
+			)
+		);
+		$this->assertIsArray( $created );
+		$this->assertSame( 501, $created['thumbnail_id'] );
+		$this->assertSame( 'https://example.test/wp-content/uploads/course-cover-1.jpg', $created['thumbnail_url'] );
+		$cid = (int) $created['id'];
+
+		// 2. Enrolled athlete retrieves hydrated thumbnail_id & thumbnail_url in get_my_courses().
+		wp_set_current_user( 201 );
+		$enr = $service->enroll_athlete( $cid, 201, 0, 'self_enroll' );
+		$this->assertIsArray( $enr );
+		$my_courses = $service->get_my_courses( 201 );
+		$this->assertCount( 1, $my_courses );
+		$this->assertSame( 501, $my_courses[0]['thumbnail_id'] );
+		$this->assertSame( 'https://example.test/wp-content/uploads/course-cover-1.jpg', $my_courses[0]['thumbnail_url'] );
+
+		// 3. Edit course with a new Media Library selection (502).
+		wp_set_current_user( 10 );
+		$updated = $service->update_course( $cid, array( 'thumbnail_id' => 502 ) );
+		$this->assertIsArray( $updated );
+		$this->assertSame( 502, $updated['thumbnail_id'] );
+		$this->assertSame( 'https://example.test/wp-content/uploads/course-cover-2.png', $updated['thumbnail_url'] );
+
+		// 4. Direct image upload stores returned attachment_id and rejects unsafe files explicitly.
+		$tmp_img = tempnam( sys_get_temp_dir(), 'notan_crs_img_' );
+		file_put_contents( $tmp_img, "\x89PNG\r\n\x1a\nfake-png-content" );
+
+		$notan_test_store['media_sideload_callback'] = static function () {
+			return 503;
+		};
+
+		try {
+			$uploaded_update = $service->update_course(
+				$cid,
+				array(),
+				array(
+					'name'     => 'course-banner.png',
+					'type'     => 'image/png',
+					'tmp_name' => $tmp_img,
+					'error'    => UPLOAD_ERR_OK,
+					'size'     => filesize( $tmp_img ),
+				)
+			);
+			$this->assertIsArray( $uploaded_update );
+			$this->assertSame( 503, $uploaded_update['thumbnail_id'] );
+			$this->assertSame( 'https://example.test/wp-content/uploads/course-cover-upload.png', $uploaded_update['thumbnail_url'] );
+
+			$bad_upload = $service->update_course(
+				$cid,
+				array(),
+				array(
+					'name'     => 'malicious.svg',
+					'type'     => 'image/svg+xml',
+					'tmp_name' => $tmp_img,
+					'error'    => UPLOAD_ERR_OK,
+					'size'     => filesize( $tmp_img ),
+				)
+			);
+			$this->assertInstanceOf( WP_Error::class, $bad_upload );
+			$this->assertSame( 'upload_blocked_extension', $bad_upload->get_error_code() );
+		} finally {
+			@unlink( $tmp_img );
+		}
+
+		// 5. Removing course featured image clears thumbnail_id = 0 and empty thumbnail_url.
+		$removed = $service->update_course(
+			$cid,
+			array(
+				'thumbnail_id'     => 0,
+				'remove_thumbnail' => 1,
+			)
+		);
+		$this->assertIsArray( $removed );
+		$this->assertSame( 0, $removed['thumbnail_id'] );
+		$this->assertSame( '', $removed['thumbnail_url'] );
 	}
 }

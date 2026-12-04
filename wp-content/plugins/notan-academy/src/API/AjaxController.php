@@ -379,8 +379,9 @@ class AjaxController {
 		$this->verify_ajax_auth();
 		$payload   = wp_unslash( $_POST );
 		$course_id = isset( $payload['course_id'] ) ? absint( $payload['course_id'] ) : 0;
+		$file      = isset( $_FILES['thumbnail_file'] ) ? $_FILES['thumbnail_file'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$svc       = $this->container->get( 'course_service' );
-		$res       = $course_id > 0 ? $svc->update_course( $course_id, $payload ) : $svc->create_course( $payload );
+		$res       = $course_id > 0 ? $svc->update_course( $course_id, $payload, $file ) : $svc->create_course( $payload, $file );
 		$this->send_result( $res );
 	}
 

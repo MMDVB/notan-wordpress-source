@@ -108,7 +108,7 @@ class CourseEnrollmentRepository extends BaseRepository {
 		if ( '' !== $status ) {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT e.*, c.title AS course_title, c.slug AS course_slug, c.category, c.course_type, c.difficulty, c.schedule_text, c.duration_label, c.coach_user_id, c.sport_id, c.start_date, c.end_date, u.display_name AS coach_name, {$sp_sel}
+					"SELECT e.*, c.title AS course_title, c.slug AS course_slug, c.category, c.course_type, c.difficulty, c.schedule_text, c.duration_label, c.coach_user_id, c.sport_id, c.thumbnail_id, c.start_date, c.end_date, u.display_name AS coach_name, {$sp_sel}
 					 FROM {$table} e
 					 LEFT JOIN {$courses_t} c ON e.course_id = c.id
 					 {$sp_join}
@@ -122,7 +122,7 @@ class CourseEnrollmentRepository extends BaseRepository {
 		} else {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT e.*, c.title AS course_title, c.slug AS course_slug, c.category, c.course_type, c.difficulty, c.schedule_text, c.duration_label, c.coach_user_id, c.sport_id, c.start_date, c.end_date, u.display_name AS coach_name, {$sp_sel}
+					"SELECT e.*, c.title AS course_title, c.slug AS course_slug, c.category, c.course_type, c.difficulty, c.schedule_text, c.duration_label, c.coach_user_id, c.sport_id, c.thumbnail_id, c.start_date, c.end_date, u.display_name AS coach_name, {$sp_sel}
 					 FROM {$table} e
 					 LEFT JOIN {$courses_t} c ON e.course_id = c.id
 					 {$sp_join}

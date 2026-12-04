@@ -71,8 +71,11 @@ class CourseAdminPage {
 		$difficulties = CourseService::get_difficulty_labels();
 		$types        = CourseService::get_course_type_labels();
 		$statuses     = CourseService::get_status_labels();
-		$edit_mode    = isset( $_GET['edit_course'] ) ? absint( $_GET['edit_course'] ) : 0;
-		$edit_course  = $edit_mode > 0 ? $course_svc->get_course( $edit_mode, false ) : null;
+		$edit_mode      = isset( $_GET['edit_course'] ) ? absint( $_GET['edit_course'] ) : 0;
+		$edit_course    = $edit_mode > 0 ? $course_svc->get_course( $edit_mode, false ) : null;
+		$edit_thumb_id  = $edit_course ? (int) ( $edit_course['thumbnail_id'] ?? 0 ) : 0;
+		$edit_thumb_url = $edit_course ? (string) ( $edit_course['thumbnail_url'] ?? '' ) : '';
+		$has_thumb      = ( $edit_thumb_id > 0 && '' !== $edit_thumb_url );
 		?>
 		<div class="wrap notan-admin-wrap" dir="rtl">
 			<h1 class="notan-admin-title"><?php esc_html_e( 'مدیریت دوره‌های آموزشی بومی آکادمی نوتان', 'notan-academy' ); ?></h1>
@@ -90,7 +93,7 @@ class CourseAdminPage {
 							: esc_html__( 'ایجاد دوره آموزشی بومی جدید', 'notan-academy' );
 						?>
 					</h2>
-					<form method="post" class="notan-form-grid">
+					<form method="post" enctype="multipart/form-data" class="notan-form-grid">
 						<?php wp_nonce_field( 'notan_academy_admin_action' ); ?>
 						<input type="hidden" name="notan_admin_op" value="save_course_admin" />
 						<input type="hidden" name="course_id" value="<?php echo esc_attr( $edit_course ? (string) $edit_course['id'] : '0' ); ?>" />
@@ -159,6 +162,40 @@ class CourseAdminPage {
 						<label><?php esc_html_e( 'برنامه زمانی جلسات', 'notan-academy' ); ?>
 							<input type="text" name="schedule_text" value="<?php echo esc_attr( $edit_course ? (string) $edit_course['schedule_text'] : '' ); ?>" placeholder="مثلاً یکشنبه‌ها و سه‌شنبه‌ها ساعت ۱۹" />
 						</label>
+						<div class="notan-col-span-2 notan-media-field" data-notan-course-media>
+							<span class="notan-media-field-label"><?php esc_html_e( 'تصویر دوره', 'notan-academy' ); ?></span>
+							<input type="hidden" name="thumbnail_id" value="<?php echo esc_attr( (string) $edit_thumb_id ); ?>" data-notan-media-id />
+							<input type="hidden" name="remove_thumbnail" value="0" data-notan-media-remove-flag />
+							<div class="notan-media-picker-inner">
+								<div class="notan-media-preview-box <?php echo $has_thumb ? 'has-image' : ''; ?>" data-notan-media-preview>
+									<?php if ( $has_thumb ) : ?>
+										<img src="<?php echo esc_url( $edit_thumb_url ); ?>" alt="<?php echo esc_attr( $edit_course ? (string) $edit_course['title'] : __( 'پیش‌نمایش تصویر دوره', 'notan-academy' ) ); ?>" />
+									<?php else : ?>
+										<span class="notan-media-empty-label"><?php esc_html_e( 'هنوز تصویری برای این دوره انتخاب نشده است.', 'notan-academy' ); ?></span>
+									<?php endif; ?>
+								</div>
+								<div class="notan-media-controls">
+									<div class="notan-inline-form">
+										<button type="button" class="button button-secondary" data-notan-media-select>
+											<?php echo $has_thumb ? esc_html__( 'تغییر تصویر', 'notan-academy' ) : esc_html__( 'انتخاب از کتابخانه رسانه', 'notan-academy' ); ?>
+										</button>
+										<button type="button" class="button notan-media-remove-btn" data-notan-media-remove <?php echo $has_thumb ? '' : 'style="display:none;"'; ?>>
+											<?php esc_html_e( 'حذف تصویر', 'notan-academy' ); ?>
+										</button>
+									</div>
+									<div class="notan-media-upload-row">
+										<label class="notan-media-upload-label">
+											<span><?php esc_html_e( 'یا آپلود مستقیم تصویر جدید (JPG، PNG، WEBP یا GIF):', 'notan-academy' ); ?></span>
+											<input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp,image/gif" data-notan-media-file />
+										</label>
+									</div>
+									<div class="notan-media-filename" data-notan-media-filename style="display:none;"></div>
+									<div class="notan-media-error" data-notan-media-error style="display:none;" role="alert"></div>
+									<p class="description notan-media-hint"><?php esc_html_e( 'تصویر انتخاب‌شده در صفحه جزئیات دوره، کاتالوگ دوره‌ها و صفحه اصلی نمایش داده می‌شود. ابعاد پیشنهادی: ۱۶:۹ (مثلاً ۱۲۰۰×۶۷۵ پیکسل).', 'notan-academy' ); ?></p>
+								</div>
+							</div>
+						</div>
+
 						<label class="notan-col-span-2"><?php esc_html_e( 'معرفی کوتاه', 'notan-academy' ); ?>
 							<input type="text" name="short_description" value="<?php echo esc_attr( $edit_course ? (string) $edit_course['short_description'] : '' ); ?>" />
 						</label>
@@ -195,8 +232,17 @@ class CourseAdminPage {
 							<?php foreach ( $courses['items'] as $crs ) : ?>
 								<tr>
 									<td>
-										<strong><?php echo esc_html( (string) $crs['title'] ); ?></strong><br />
-										<small><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $crs['price_toman'] ) ) . ' تومان' ); ?></small>
+										<div class="notan-admin-course-thumb-wrap">
+											<?php if ( ! empty( $crs['thumbnail_url'] ) ) : ?>
+												<img src="<?php echo esc_url( (string) $crs['thumbnail_url'] ); ?>" alt="<?php echo esc_attr( (string) $crs['title'] ); ?>" class="notan-admin-course-thumb" />
+											<?php else : ?>
+												<span class="notan-admin-course-thumb notan-admin-course-thumb--empty" aria-hidden="true">NOTAN</span>
+											<?php endif; ?>
+											<div>
+												<strong><?php echo esc_html( (string) $crs['title'] ); ?></strong><br />
+												<small><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $crs['price_toman'] ) ) . ' تومان' ); ?></small>
+											</div>
+										</div>
 									</td>
 									<td>
 										<?php echo esc_html( (string) $crs['category_label'] ); ?><br />

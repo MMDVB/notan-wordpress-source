@@ -177,6 +177,29 @@ class AdminMenuController {
 			array( 'notan-academy-fonts' ),
 			NOTAN_ACADEMY_VERSION
 		);
+
+		if ( false !== strpos( (string) $hook, 'notan-academy-courses' ) ) {
+			wp_enqueue_media();
+			wp_enqueue_script(
+				'notan-academy-admin',
+				NOTAN_ACADEMY_URL . 'assets/js/academy-admin.js',
+				array(),
+				NOTAN_ACADEMY_VERSION,
+				true
+			);
+			wp_localize_script(
+				'notan-academy-admin',
+				'notanAcademyAdminMedia',
+				array(
+					'modalTitle'       => __( 'انتخاب یا بارگذاری تصویر دوره', 'notan-academy' ),
+					'buttonText'       => __( 'انتخاب به عنوان تصویر دوره', 'notan-academy' ),
+					'selectLabel'      => __( 'انتخاب از کتابخانه رسانه', 'notan-academy' ),
+					'changeLabel'      => __( 'تغییر تصویر', 'notan-academy' ),
+					'emptyText'        => __( 'هنوز تصویری برای این دوره انتخاب نشده است.', 'notan-academy' ),
+					'invalidTypeError' => __( 'لطفاً فقط یک تصویر معتبر (JPG، PNG، WEBP یا GIF) انتخاب کنید.', 'notan-academy' ),
+				)
+			);
+		}
 	}
 
 	/**
@@ -272,9 +295,10 @@ class AdminMenuController {
 				break;
 
 			case 'save_course_admin':
-				$cid = absint( $data['course_id'] ?? 0 );
-				$svc = $this->container->get( 'course_service' );
-				$res = $cid > 0 ? $svc->update_course( $cid, $data ) : $svc->create_course( $data );
+				$cid  = absint( $data['course_id'] ?? 0 );
+				$file = isset( $_FILES['thumbnail_file'] ) ? $_FILES['thumbnail_file'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$svc  = $this->container->get( 'course_service' );
+				$res  = $cid > 0 ? $svc->update_course( $cid, $data, $file ) : $svc->create_course( $data, $file );
 				$this->set_feedback( $res, $cid > 0 ? __( 'دوره آموزشی با موفقیت بروزرسانی شد.', 'notan-academy' ) : __( 'دوره آموزشی بومی جدید ایجاد شد.', 'notan-academy' ) );
 				break;
 

@@ -39,6 +39,11 @@ $my_courses = $container->get( 'course_service' )->get_my_courses( $uid );
 				?>
 				<div class="notan-fe-card" style="display:flex;flex-direction:column;height:100%;margin-bottom:0;">
 					<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
+					<?php if ( ! empty( $mc['thumbnail_url'] ) ) : ?>
+						<a href="<?php echo esc_url( $detail_url ); ?>" style="display:block;margin-bottom:12px;">
+							<img src="<?php echo esc_url( (string) $mc['thumbnail_url'] ); ?>" alt="<?php echo esc_attr( (string) $mc['title'] ); ?>" class="notan-course-cover" style="height:148px;margin-bottom:0;" loading="lazy" />
+						</a>
+					<?php endif; ?>
 					<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
 						<div>
 							<h3 style="margin:0 0 4px;font-size:17px;font-weight:800;">

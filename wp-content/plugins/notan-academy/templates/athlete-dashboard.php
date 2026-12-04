@@ -431,6 +431,11 @@ $trend = (array) ( $progress['weekly_trend'] ?? array() );
 								?>
 								<div class="notan-fe-card" style="background:var(--nt-mist-100);margin-bottom:0;">
 									<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
+									<?php if ( ! empty( $mc['thumbnail_url'] ) ) : ?>
+										<a href="<?php echo esc_url( $detail_url ); ?>" style="display:block;margin-bottom:10px;">
+											<img src="<?php echo esc_url( (string) $mc['thumbnail_url'] ); ?>" alt="<?php echo esc_attr( (string) $mc['title'] ); ?>" class="notan-course-cover" style="height:140px;margin-bottom:0;" loading="lazy" />
+										</a>
+									<?php endif; ?>
 									<div class="notan-fe-head" style="margin-bottom:8px;">
 										<div>
 											<strong><a href="<?php echo esc_url( $detail_url ); ?>" style="color:inherit;text-decoration:none;"><?php echo esc_html( (string) $mc['title'] ); ?></a></strong>
