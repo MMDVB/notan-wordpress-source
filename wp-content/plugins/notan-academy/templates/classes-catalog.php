@@ -1,0 +1,101 @@
+<?php
+/**
+ * Notan Academy — Public Class Catalog, Single Class & Transaction-Safe Enrollment
+ *
+ * @var \NotanAcademy\Core\Container $container
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$sc_atts    = isset( $shortcode_atts ) && is_array( $shortcode_atts ) ? $shortcode_atts : array();
+$is_compact = ! empty( $sc_atts['compact'] ) && '0' !== (string) $sc_atts['compact'];
+$limit      = ! empty( $sc_atts['limit'] ) ? max( 1, min( 50, absint( $sc_atts['limit'] ) ) ) : 50;
+$class_svc  = $container->get( 'class_service' );
+$single_id  = isset( $_GET['notan_class'] ) ? absint( $_GET['notan_class'] ) : 0;
+$single     = $single_id > 0 ? $class_svc->get_class( $single_id ) : null;
+$catalog    = $class_svc->get_public_catalog( array( 'per_page' => $limit ) );
+$base_url   = function_exists( 'notan_academy_get_classes_url' ) ? notan_academy_get_classes_url() : remove_query_arg( 'notan_class' );
+$login_url  = function_exists( 'notan_academy_get_login_url' ) ? notan_academy_get_login_url() : home_url( '/login/' );
+?>
+<div class="<?php echo $is_compact ? 'notan-fe-compact' : 'notan-fe-shell'; ?>" dir="rtl">
+	<?php if ( $single ) : ?>
+		<div class="notan-fe-card">
+			<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
+			<div class="notan-fe-head">
+				<div>
+					<h2><?php echo esc_html( $single['title'] ); ?></h2>
+					<div class="notan-fe-meta">
+						<?php echo esc_html( $single['sport_name'] ); ?> · <?php echo esc_html( Notan_Academy_Jalali::delivery_label( (string) $single['delivery_type'] ) ); ?> · <?php echo esc_html( $single['schedule_text'] ); ?>
+						<?php if ( ! empty( $single['location_text'] ) ) : ?> · <?php echo esc_html( $single['location_text'] ); ?><?php endif; ?>
+					</div>
+				</div>
+				<a href="<?php echo esc_url( $base_url ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'همه کلاس‌ها', 'notan-academy' ); ?></a>
+			</div>
+			<p><?php echo nl2br( esc_html( $single['description'] ) ); ?></p>
+			<div class="notan-fe-meta" style="margin:14px 0;line-height:1.9;">
+				<?php
+				$cap = (int) $single['capacity'];
+				$enr = (int) $single['enrolled_count'];
+				echo esc_html(
+					sprintf(
+						__( 'شهریه: %1$s تومان · ظرفیت ثبت‌نام‌شده: %2$s', 'notan-academy' ),
+						Notan_Academy_Jalali::to_persian_digits( number_format( (int) $single['price_toman'] ) ),
+						Notan_Academy_Jalali::to_persian_digits( $cap > 0 ? "{$enr} از {$cap}" : (string) $enr )
+					)
+				);
+				if ( ! empty( $single['training_days'] ) || ! empty( $single['start_time'] ) ) {
+					echo '<br>' . esc_html( trim( (string) ( $single['training_days'] ?? '' ) . ' ' . ( $single['start_time'] ?? '' ) . ( ! empty( $single['end_time'] ) ? ' تا ' . $single['end_time'] : '' ) ) );
+				}
+				if ( ! empty( $single['registration_deadline'] ) ) {
+					echo '<br>' . esc_html( sprintf( __( 'مهلت ثبت‌نام: %s', 'notan-academy' ), Notan_Academy_Jalali::format_date( (string) $single['registration_deadline'] ) ) );
+				}
+				?>
+			</div>
+			<?php if ( is_user_logged_in() ) : ?>
+				<?php $elig = $class_svc->check_enrollment_eligibility( (int) $single['id'], get_current_user_id() ); ?>
+				<?php if ( is_wp_error( $elig ) ) : ?>
+					<div class="notan-fe-alert notan-fe-alert--error"><?php echo esc_html( $elig->get_error_message() ); ?></div>
+				<?php else : ?>
+					<button type="button" class="notan-fe-btn" data-notan-enroll-class="<?php echo esc_attr( (string) $single['id'] ); ?>">
+						<?php echo ( $cap > 0 && $enr >= $cap ) ? esc_html__( 'عضویت در لیست انتظار', 'notan-academy' ) : esc_html__( 'ثبت‌نام در کلاس', 'notan-academy' ); ?>
+					</button>
+				<?php endif; ?>
+			<?php else : ?>
+				<a href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( add_query_arg( 'notan_class', (int) $single['id'], $base_url ) ), $login_url ) ); ?>" class="notan-fe-btn"><?php esc_html_e( 'برای ثبت‌نام وارد شوید', 'notan-academy' ); ?></a>
+			<?php endif; ?>
+		</div>
+	<?php else : ?>
+		<?php if ( ! $is_compact ) : ?>
+			<div class="notan-fe-head">
+				<h2><?php esc_html_e( 'دوره‌ها و کلاس‌های آکادمی نوتان', 'notan-academy' ); ?></h2>
+			</div>
+		<?php endif; ?>
+		<div class="notan-fe-grid">
+			<?php if ( empty( $catalog['items'] ) ) : ?>
+				<div class="notan-fe-card"><?php esc_html_e( 'در حال حاضر کلاس فعالی ثبت نشده است.', 'notan-academy' ); ?></div>
+			<?php else : ?>
+				<?php foreach ( $catalog['items'] as $cls ) : ?>
+					<div class="notan-fe-card">
+						<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
+						<h3 style="margin:0 0 6px;"><?php echo esc_html( $cls['title'] ); ?></h3>
+						<div class="notan-fe-meta" style="margin-bottom:8px;">
+							<?php echo esc_html( $cls['sport_name'] ); ?> · <?php echo esc_html( Notan_Academy_Jalali::delivery_label( (string) $cls['delivery_type'] ) ); ?>
+							<?php if ( ! empty( $cls['location_text'] ) ) : ?> · <?php echo esc_html( $cls['location_text'] ); ?><?php endif; ?>
+						</div>
+						<div class="notan-fe-meta" style="margin-bottom:14px;">
+							<?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $cls['price_toman'] ) ) . ' تومان' ); ?> ·
+							<?php echo esc_html( $cls['schedule_text'] ); ?>
+						</div>
+						<div style="display:flex;gap:8px;flex-wrap:wrap;">
+							<a href="<?php echo esc_url( add_query_arg( 'notan_class', (int) $cls['id'], $base_url ) ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'جزئیات کلاس', 'notan-academy' ); ?></a>
+							<?php if ( is_user_logged_in() ) : ?>
+								<button type="button" class="notan-fe-btn" data-notan-enroll-class="<?php echo esc_attr( (string) $cls['id'] ); ?>"><?php esc_html_e( 'ثبت‌نام', 'notan-academy' ); ?></button>
+							<?php endif; ?>
+						</div>
+					</div>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</div>
+	<?php endif; ?>
+</div>

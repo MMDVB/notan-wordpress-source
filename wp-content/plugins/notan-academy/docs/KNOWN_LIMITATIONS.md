@@ -1,0 +1,7 @@
+# Notan Academy v2.1.0 — Known Limitations & Operational Notes
+
+1. **Build Environment vs UAT Execution**: The automated build environment does not include `php` or `phpunit` CLI binaries; live PHPUnit 9.5.10 execution and `php -l` must be executed on the Ubuntu 22.04 UAT server (`php 8.1`) before production sign-off.
+2. **Optional Schema 2.6.0 Table Creation**: By design (zero automatic DDL), `wp_notan_exercises`, `wp_notan_athlete_workout_items`, and `wp_notan_messages` are not created automatically upon plugin activation. Until an Administrator runs migrations `2.1.0`–`2.6.0` in **WP Admin -> سیستم و مهاجرت دیتابیس**, v2.1.0 safely persists new data via structured `wp_options` / `wp_usermeta` fallback storage.
+3. **Media Sideloading Without Active WordPress Media Context**: In unit-test mode without `wp-admin/includes/media.php`, `UploadGuard::validate_file_array()` validates MIME, extensions, and sizes, while actual `media_handle_sideload()` attachment persistence executes under live WordPress runtime.
+4. **SMS Gateway Delivery**: `Notan_Academy_SMS_Manager` routes through the configured SMS provider (`Null_Log_Provider` in local/UAT sandbox unless live API credentials are configured in WP Admin settings).
+5. **WooCommerce HPOS & Checkout**: Subscription renewal checkout links rely on WooCommerce products mapped to `wp_notan_subscription_plans.wc_product_id`; plans without a linked WooCommerce product display manual/offline renewal instructions.
