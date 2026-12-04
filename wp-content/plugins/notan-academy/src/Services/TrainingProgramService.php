@@ -350,18 +350,12 @@ class TrainingProgramService {
 		$notes      = InputValidator::sanitize_textarea( isset( $data['notes'] ) ? $data['notes'] : '', 2000 );
 
 		$attachment_id = 0;
-		if ( is_array( $file ) && ! empty( $file['name'] ) ) {
-			$valid = UploadGuard::validate_file_array( $file );
-			if ( is_wp_error( $valid ) ) {
-				return $valid;
+		if ( UploadGuard::has_upload_payload( $file ) ) {
+			$uploaded = UploadGuard::upload_media( $file, UploadGuard::DEFAULT_MAX_BYTES, UploadGuard::ALLOWED_MIMES );
+			if ( is_wp_error( $uploaded ) ) {
+				return $uploaded;
 			}
-			if ( function_exists( 'media_handle_sideload' ) ) {
-				$attach = media_handle_sideload( $file, 0 );
-				if ( is_wp_error( $attach ) ) {
-					return $attach;
-				}
-				$attachment_id = (int) $attach;
-			}
+			$attachment_id = (int) $uploaded['attachment_id'];
 		}
 
 		$metrics       = isset( $data['metrics'] ) && is_array( $data['metrics'] ) ? $data['metrics'] : array();

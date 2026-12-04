@@ -2,11 +2,10 @@
 /**
  * Notan Theme General Archive Template (archive.php)
  *
- * این فایل قالب عمومی آرشیوها (دسته‌بندی نوشته‌ها، برچسب‌ها، تاریخ و نویسنده) است.
- * آرشیو دوره‌های آموزشی به صورت خودکار به archive-course.php هدایت می‌شود.
+ * رندر آرشیو دسته‌بندی، برچسب، تاریخ و مجله با ساختار واحد مجله نوتان.
  *
  * @package Notan
- * @since 1.0.0
+ * @since 3.1.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,66 +13,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 get_header();
-?>
-
-<section class="bg-ink-900 text-mist-50 py-10 border-b border-ink-800">
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-		<h1 class="text-2xl sm:text-3xl font-extrabold text-mist-50">
-			<?php the_archive_title(); ?>
-		</h1>
-		<?php if ( get_the_archive_description() ) : ?>
-			<div class="text-sm text-mist-200 mt-2 max-w-2xl">
-				<?php the_archive_description(); ?>
-			</div>
-		<?php endif; ?>
-	</div>
-</section>
-
-<section class="py-12 bg-mist-50">
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-		<?php if ( have_posts() ) : ?>
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-				<?php
-				while ( have_posts() ) :
-					the_post();
-					?>
-					<article id="post-<?php the_ID(); ?>" <?php post_class( 'bg-white rounded-xl border border-mist-200 overflow-hidden flex flex-col shadow-sm' ); ?>>
-						<?php if ( has_post_thumbnail() ) : ?>
-							<a href="<?php the_permalink(); ?>" class="block aspect-[16/9] bg-mist-100 overflow-hidden">
-								<?php the_post_thumbnail( 'notan-card', array( 'class' => 'w-full h-full object-cover' ) ); ?>
-							</a>
-						<?php endif; ?>
-
-						<div class="p-5 flex-1 flex flex-col">
-							<div class="text-xs text-ink-600 mb-2 tabular-nums">
-								<?php echo esc_html( get_the_date() ); ?>
-							</div>
-							<h2 class="text-lg font-bold text-ink-900 mb-2 leading-snug">
-								<a href="<?php the_permalink(); ?>" class="hover:text-brand-600 transition-colors">
-									<?php the_title(); ?>
-								</a>
-							</h2>
-							<p class="text-sm text-ink-600 leading-relaxed mb-5 line-clamp-2">
-								<?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?>
-							</p>
-							<div class="mt-auto pt-4 border-t border-mist-200">
-								<a href="<?php the_permalink(); ?>" class="text-sm font-semibold text-brand-600 hover:text-brand-700">
-									<?php esc_html_e( 'مطالعه بیشتر', 'notan' ); ?> &larr;
-								</a>
-							</div>
-						</div>
-					</article>
-				<?php endwhile; ?>
-			</div>
-
-			<?php the_posts_pagination( array( 'mid_size' => 2 ) ); ?>
-		<?php else : ?>
-			<div class="bg-white rounded-xl border border-mist-200 p-12 text-center">
-				<p class="text-base font-bold text-ink-800"><?php esc_html_e( 'محتوایی در این آرشیو ثبت نشده است.', 'notan' ); ?></p>
-			</div>
-		<?php endif; ?>
-	</div>
-</section>
-
-<?php
+get_template_part( 'template-parts/magazine-archive' );
 get_footer();

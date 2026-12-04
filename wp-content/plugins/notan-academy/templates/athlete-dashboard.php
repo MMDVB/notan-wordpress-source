@@ -2,15 +2,13 @@
 /**
  * Notan Academy — Complete Athlete Frontend Ecosystem Panel (v3.0.0 DashboardShell)
  *
- * Includes:
- * - Responsive DashboardShell Sidebar + Breadcrumb + Overview (Mockup 2)
+ * Reference-aligned Deep-Forest Sidebar + Emerald Workspace + Mobile Bottom Nav:
+ * - Responsive DashboardShell Sidebar + Breadcrumb + Jalali Date + Overview Charts
  * - Entitlement & Restricted Renewal Gate (login never locked; program-scoped expiry)
- * - Discipline-Adaptive Customized Workouts with Media Badges & Logging (Mockup 12)
- * - Native Enrolled Courses Grid (Mockup 8)
- * - SVG Adherence & Progress Analytics
+ * - Discipline-Adaptive Customized Workouts with Media Badges & Logging
+ * - Native Enrolled Courses Grid + SVG Adherence & Progress Analytics
  * - Discipline-Aware Weekly Reports & Private Coach Messaging
- * - Structured Health Profile, Subscriptions, 5-Col Payments History (Mockups 15–16)
- * - Filterable Notifications (Mockup 18), 360 Athlete Summary (Mockup 9) & Account Settings (Mockup 26)
+ * - Health Profile, Subscriptions, Payments History, Filterable Notifications & Settings
  *
  * @var \NotanAcademy\Core\Container $container
  */
@@ -19,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $uid          = get_current_user_id();
+$current_user = wp_get_current_user();
 $profile      = $container->get( 'athlete_service' )->get_athlete_profile( $uid );
 $kpis         = $container->get( 'analytics_service' )->get_athlete_kpis( $uid );
 $progress     = $container->get( 'analytics_service' )->get_athlete_progress_metrics( $uid );
@@ -56,9 +55,21 @@ $notify_pref = is_array( $notify_pref ) ? $notify_pref : array(
 	'sms_expiry_reminder' => 1,
 );
 
-$display_name = is_array( $profile ) ? (string) $profile['display_name'] : wp_get_current_user()->display_name;
-$att_total    = count( $attendance );
-$att_present  = 0;
+$display_name = is_array( $profile ) ? (string) $profile['display_name'] : $current_user->display_name;
+$avatar_url   = get_avatar_url( $uid, array( 'size' => 96 ) );
+$initials     = mb_substr( trim( $display_name ), 0, 2 );
+$jalali_today = Notan_Academy_Jalali::format_date( wp_date( 'Y-m-d' ) );
+
+$sub_days_left = 0;
+if ( $active_sub && ! empty( $active_sub['expiry_date'] ) ) {
+	$exp_ts = strtotime( (string) $active_sub['expiry_date'] );
+	if ( $exp_ts ) {
+		$sub_days_left = max( 0, (int) ceil( ( $exp_ts - time() ) / DAY_IN_SECONDS ) );
+	}
+}
+
+$att_total   = count( $attendance );
+$att_present = 0;
 foreach ( $attendance as $att_row ) {
 	if ( in_array( (string) ( $att_row->status ?? '' ), array( 'present', 'late' ), true ) ) {
 		++$att_present;
@@ -66,48 +77,37 @@ foreach ( $attendance as $att_row ) {
 }
 $att_rate = $att_total > 0 ? (int) round( ( $att_present / $att_total ) * 100 ) : 0;
 
-$nav_items = array(
-	array( 'id' => 'overview', 'label' => __( 'نمای کلی داشبورد', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'courses', 'label' => __( 'دوره‌های من', 'notan-academy' ), 'badge' => count( $my_courses ) > 0 ? (string) count( $my_courses ) : '' ),
-	array( 'id' => 'programs', 'label' => __( 'برنامه تمرینی من', 'notan-academy' ), 'badge' => count( $assignments ) > 0 ? (string) count( $assignments ) : '' ),
-	array( 'id' => 'classes', 'label' => __( 'کلاس‌ها و سوابق حضور', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'reports', 'label' => __( 'گزارش هفتگی', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'progress', 'label' => __( 'روند پیشرفت', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'chat', 'label' => __( 'پیام با مربی', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'health', 'label' => __( 'پرونده سلامت', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'finance', 'label' => __( 'اشتراک و سوابق مالی', 'notan-academy' ), 'badge' => '' ),
-	array( 'id' => 'notifications', 'label' => __( 'اعلان‌ها', 'notan-academy' ), 'badge' => $unread_count > 0 ? (string) $unread_count : '' ),
-	array( 'id' => 'profile', 'label' => __( 'پروفایل ۳۶۰ و تنظیمات', 'notan-academy' ), 'badge' => '' ),
+$nav_icons = array(
+	'overview'      => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+	'courses'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+	'programs'      => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M6 12h12"/></svg>',
+	'classes'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+	'reports'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>',
+	'progress'      => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+	'chat'          => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+	'health'        => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+	'finance'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+	'notifications' => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+	'profile'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
 );
+
+$nav_items = array(
+	array( 'id' => 'overview', 'label' => __( 'پیشخوان', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'programs', 'label' => __( 'برنامه تمرینی من', 'notan-academy' ), 'badge' => count( $assignments ) > 0 ? (string) count( $assignments ) : '' ),
+	array( 'id' => 'courses', 'label' => __( 'دوره‌های من', 'notan-academy' ), 'badge' => count( $my_courses ) > 0 ? (string) count( $my_courses ) : '' ),
+	array( 'id' => 'classes', 'label' => __( 'حضور و غیاب', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'progress', 'label' => __( 'روند پیشرفت', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'reports', 'label' => __( 'گزارش هفتگی', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'chat', 'label' => __( 'پیام‌ها با مربی', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'health', 'label' => __( 'پرونده سلامت', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'finance', 'label' => __( 'اشتراک و پرداخت‌ها', 'notan-academy' ), 'badge' => '' ),
+	array( 'id' => 'notifications', 'label' => __( 'اطلاعیه‌ها', 'notan-academy' ), 'badge' => $unread_count > 0 ? (string) $unread_count : '' ),
+	array( 'id' => 'profile', 'label' => __( 'پروفایل و تنظیمات', 'notan-academy' ), 'badge' => '' ),
+);
+
+$trend = (array) ( $progress['weekly_trend'] ?? array() );
 ?>
 <div class="notan-fe-shell" data-notan-shell-id="athlete" dir="rtl">
-	<div class="notan-dash-header">
-		<div>
-			<div class="notan-fe-meta" style="color:var(--nt-brand-700);font-weight:700;" data-notan-dash-breadcrumb><?php esc_html_e( 'پنل ورزشکار · نمای کلی داشبورد', 'notan-academy' ); ?></div>
-			<h2 style="margin:4px 0;font-size:22px;"><?php echo esc_html( sprintf( __( 'سلام %s، خوش آمدی', 'notan-academy' ), $display_name ) ); ?></h2>
-			<div class="notan-fe-meta">
-				<?php
-				echo esc_html(
-					sprintf(
-						__( 'کد عضویت: %1$s · مربی مسئول: %2$s', 'notan-academy' ),
-						is_array( $profile ) ? (string) $profile['member_code'] : '—',
-						$coach_label
-					)
-				);
-				?>
-			</div>
-		</div>
-		<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-			<?php if ( $active_sub ) : ?>
-				<span class="notan-status-text is-success"><span class="notan-status-dot"></span><?php echo esc_html( (string) $active_sub['plan_title'] ); ?></span>
-			<?php else : ?>
-				<span class="notan-status-text is-warn"><span class="notan-status-dot"></span><?php esc_html_e( 'بدون اشتراک فعال', 'notan-academy' ); ?></span>
-			<?php endif; ?>
-			<button type="button" class="notan-fe-btn" data-notan-jump-tab="programs"><?php esc_html_e( 'ثبت تمرین امروز', 'notan-academy' ); ?></button>
-			<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'خروج', 'notan-academy' ); ?></a>
-		</div>
-	</div>
-
 	<?php if ( ! empty( $entitlement['in_grace_period'] ) ) : ?>
 		<div class="notan-fe-alert notan-fe-alert--warn">
 			<?php echo esc_html( sprintf( __( 'توجه: دوره تنفس اشتراک شما فعال است (%s روز باقیمانده). برای جلوگیری از محدودیت برنامه، از بخش اشتراک تمدید نمایید.', 'notan-academy' ), Notan_Academy_Jalali::to_persian_digits( (int) $entitlement['grace_days_remaining'] ) ) ); ?>
@@ -122,52 +122,146 @@ $nav_items = array(
 
 	<div class="notan-dash-shell">
 		<aside class="notan-dash-aside" aria-label="<?php esc_attr_e( 'منوی پنل ورزشکار', 'notan-academy' ); ?>">
-			<div class="notan-dash-aside-head">
-				<strong style="display:block;font-size:13px;color:var(--nt-ink-900);"><?php echo esc_html( $display_name ); ?></strong>
-				<span class="notan-fe-meta" style="font-size:11px;"><?php esc_html_e( 'ورزشکار آکادمی نوتان', 'notan-academy' ); ?></span>
+			<div class="notan-dash-brand">
+				<div class="notan-dash-brand-icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M6 12h12"/></svg>
+				</div>
+				<div>
+					<div class="notan-dash-brand-title">NOTAN</div>
+					<div class="notan-dash-brand-sub"><?php esc_html_e( 'پنل ورزشکار', 'notan-academy' ); ?></div>
+				</div>
 			</div>
+
 			<?php foreach ( $nav_items as $nidx => $nitem ) : ?>
 				<button type="button"
 					class="notan-dash-nav-btn <?php echo 0 === $nidx ? 'is-active' : ''; ?>"
 					data-notan-tab="<?php echo esc_attr( $nitem['id'] ); ?>"
 					data-notan-label="<?php echo esc_attr( $nitem['label'] ); ?>">
-					<span><?php echo esc_html( $nitem['label'] ); ?></span>
+					<span class="notan-dash-nav-item-main">
+						<span class="notan-dash-nav-icon"><?php echo $nav_icons[ $nitem['id'] ] ?? ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span><?php echo esc_html( $nitem['label'] ); ?></span>
+					</span>
 					<?php if ( '' !== $nitem['badge'] ) : ?>
 						<span class="notan-dash-nav-badge"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $nitem['badge'] ) ); ?></span>
 					<?php endif; ?>
 				</button>
 			<?php endforeach; ?>
+
+			<div class="notan-dash-aside-foot">
+				<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="notan-dash-logout-btn">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+					<span><?php esc_html_e( 'خروج از حساب', 'notan-academy' ); ?></span>
+				</a>
+			</div>
 		</aside>
 
 		<div class="notan-dash-main">
-			<!-- 1. Overview (Mockup 2) -->
+			<div class="notan-dash-header">
+				<div class="notan-dash-header-user">
+					<div class="notan-dash-avatar">
+						<?php if ( $avatar_url ) : ?>
+							<img src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php echo esc_attr( $display_name ); ?>" />
+						<?php else : ?>
+							<?php echo esc_html( $initials ?: 'ن' ); ?>
+						<?php endif; ?>
+					</div>
+					<div>
+						<div class="notan-fe-meta" style="color:var(--nt-brand-700);font-weight:700;font-size:12px;" data-notan-dash-breadcrumb><?php esc_html_e( 'پنل ورزشکار · پیشخوان', 'notan-academy' ); ?></div>
+						<h2 style="margin:2px 0;font-size:20px;font-weight:800;"><?php echo esc_html( sprintf( __( 'سلام %s 👋', 'notan-academy' ), $display_name ) ); ?></h2>
+						<div class="notan-fe-meta" style="font-size:12px;">
+							<?php
+							echo esc_html(
+								sprintf(
+									__( 'کد عضویت: %1$s · مربی مسئول: %2$s', 'notan-academy' ),
+									is_array( $profile ) ? Notan_Academy_Jalali::to_persian_digits( (string) $profile['member_code'] ) : '—',
+									$coach_label
+								)
+							);
+							?>
+						</div>
+					</div>
+				</div>
+
+				<div class="notan-dash-header-actions">
+					<span class="notan-dash-date-pill">
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+						<span><?php echo esc_html( $jalali_today ); ?></span>
+					</span>
+					<?php if ( $active_sub ) : ?>
+						<span class="notan-fe-badge is-done"><?php echo esc_html( (string) $active_sub['plan_title'] ); ?></span>
+					<?php endif; ?>
+					<button type="button" class="notan-dash-bell-btn" data-notan-jump-tab="notifications" aria-label="<?php esc_attr_e( 'اطلاعیه‌ها', 'notan-academy' ); ?>">
+						<?php echo $nav_icons['notifications']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php if ( $unread_count > 0 ) : ?>
+							<span class="notan-dash-bell-dot"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (string) $unread_count ) ); ?></span>
+						<?php endif; ?>
+					</button>
+					<button type="button" class="notan-fe-btn" data-notan-jump-tab="programs"><?php esc_html_e( 'ثبت تمرین امروز', 'notan-academy' ); ?></button>
+					<button type="button" class="notan-dash-menu-trigger" data-notan-mobile-menu-toggle aria-expanded="false">
+						<span><?php esc_html_e( 'فهرست پنل', 'notan-academy' ); ?></span>
+					</button>
+				</div>
+			</div>
+
+			<!-- 1. Overview (Reference 1 & 3 Athlete Workspace) -->
 			<div class="notan-fe-pane is-active" data-notan-pane="overview">
 				<div class="notan-fe-kpi-row">
-					<div class="notan-fe-kpi"><span><?php esc_html_e( 'دوره‌ها و برنامه‌های فعال', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) $kpis['active_programs'] + count( $my_courses ) ) ); ?></strong></div>
-					<div class="notan-fe-kpi"><span><?php esc_html_e( 'پیشرفت برنامه تمرینی', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) ( $progress['completion_percent'] ?? 0 ) . '%' ) ); ?></strong></div>
-					<div class="notan-fe-kpi"><span><?php esc_html_e( 'نرخ حضور ثبت‌شده', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $att_rate . '%' ) ); ?></strong></div>
-					<div class="notan-fe-kpi"><span><?php esc_html_e( 'اعلان‌های خوانده‌نشده', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $unread_count ) ); ?></strong></div>
+					<div class="notan-fe-kpi">
+						<span><?php esc_html_e( 'روز باقیمانده اشتراک', 'notan-academy' ); ?></span>
+						<strong><?php echo $active_sub ? esc_html( Notan_Academy_Jalali::to_persian_digits( $sub_days_left . ' روز' ) ) : esc_html__( 'غیرفعال', 'notan-academy' ); ?></strong>
+					</div>
+					<div class="notan-fe-kpi">
+						<span><?php esc_html_e( 'حضور ثبت‌شده', 'notan-academy' ); ?></span>
+						<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $att_rate . '%' ) ); ?></strong>
+					</div>
+					<div class="notan-fe-kpi">
+						<span><?php esc_html_e( 'دوره‌ها و برنامه‌های فعال', 'notan-academy' ); ?></span>
+						<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) $kpis['active_programs'] + count( $my_courses ) ) ); ?></strong>
+					</div>
+					<div class="notan-fe-kpi">
+						<span><?php esc_html_e( 'پیشرفت کلی تمرین‌ها', 'notan-academy' ); ?></span>
+						<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) ( $progress['completion_percent'] ?? 0 ) . '%' ) ); ?></strong>
+					</div>
 				</div>
 
 				<div class="notan-fe-split-7-5">
 					<div>
-						<div class="notan-fe-card">
-							<div class="notan-fe-head" style="margin-bottom:10px;">
-								<h3><?php esc_html_e( 'برنامه کلاس‌ها و تمرین‌های پیش‌رو', 'notan-academy' ); ?></h3>
+						<div class="notan-today-workout-card">
+							<div class="notan-fe-head" style="margin-bottom:4px;">
+								<h3 style="margin:0;font-size:16px;font-weight:800;"><?php esc_html_e( 'برنامه تمرین امروز', 'notan-academy' ); ?></h3>
 								<button type="button" class="notan-fe-btn notan-fe-btn--ghost" data-notan-jump-tab="programs"><?php esc_html_e( 'همه تمرین‌ها', 'notan-academy' ); ?></button>
 							</div>
 							<?php if ( empty( $assignments ) && empty( $my_courses ) ) : ?>
 								<div class="notan-empty-state"><?php esc_html_e( 'هنوز دوره یا برنامه فعالی برای شما ثبت نشده است.', 'notan-academy' ); ?></div>
 							<?php else : ?>
-								<?php foreach ( array_slice( $assignments, 0, 3 ) as $asg ) : ?>
+								<?php if ( ! empty( $assignments ) ) : ?>
+									<?php $first_asg = $assignments[0]; ?>
+									<div class="notan-today-workout-row">
+										<div style="display:flex;align-items:center;gap:12px;">
+											<div class="notan-today-workout-thumb" aria-hidden="true">
+												<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M6 12h12"/></svg>
+											</div>
+											<div>
+												<strong style="display:block;font-size:15px;color:var(--nt-ink-900);"><?php echo esc_html( (string) $first_asg->plan_title ); ?></strong>
+												<div class="notan-fe-meta" style="margin-top:3px;">
+													<?php echo esc_html( Notan_Academy_Jalali::delivery_label( (string) $first_asg->training_type ) . ' · ' . Notan_Academy_Jalali::to_persian_digits( (int) $first_asg->remaining_sessions . ' جلسه باقی‌مانده' ) ); ?>
+												</div>
+											</div>
+										</div>
+										<button type="button" class="notan-fe-btn" data-notan-jump-tab="programs"><?php esc_html_e( 'شروع تمرین', 'notan-academy' ); ?></button>
+									</div>
+								<?php endif; ?>
+
+								<?php foreach ( array_slice( $assignments, 1, 2 ) as $asg ) : ?>
 									<div style="padding:10px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;align-items:center;gap:10px;">
 										<div>
 											<strong><?php echo esc_html( (string) $asg->plan_title ); ?></strong>
-											<div class="notan-fe-meta"><?php echo esc_html( __( 'برنامه تمرینی', 'notan-academy' ) . ' · ' . Notan_Academy_Jalali::delivery_label( (string) $asg->training_type ) . ' · ' . Notan_Academy_Jalali::to_persian_digits( (int) $asg->remaining_sessions . ' جلسه باقی‌مانده' ) ); ?></div>
+											<div class="notan-fe-meta"><?php echo esc_html( Notan_Academy_Jalali::delivery_label( (string) $asg->training_type ) . ' · ' . Notan_Academy_Jalali::to_persian_digits( (int) $asg->remaining_sessions . ' جلسه باقی‌مانده' ) ); ?></div>
 										</div>
 										<button type="button" class="notan-fe-btn notan-fe-btn--ghost" data-notan-jump-tab="programs"><?php esc_html_e( 'مشاهده', 'notan-academy' ); ?></button>
 									</div>
 								<?php endforeach; ?>
+
 								<?php foreach ( array_slice( $my_courses, 0, 2 ) as $mc ) : ?>
 									<div style="padding:10px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;align-items:center;gap:10px;">
 										<div>
@@ -180,8 +274,27 @@ $nav_items = array(
 							<?php endif; ?>
 						</div>
 
+						<div class="notan-quick-tiles">
+							<button type="button" class="notan-quick-tile" data-notan-jump-tab="classes">
+								<span class="notan-quick-tile-icon"><?php echo $nav_icons['classes']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span><?php esc_html_e( 'حضور و غیاب', 'notan-academy' ); ?></span>
+							</button>
+							<button type="button" class="notan-quick-tile" data-notan-jump-tab="progress">
+								<span class="notan-quick-tile-icon"><?php echo $nav_icons['progress']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span><?php esc_html_e( 'گزارش پیشرفت', 'notan-academy' ); ?></span>
+							</button>
+							<button type="button" class="notan-quick-tile" data-notan-jump-tab="finance">
+								<span class="notan-quick-tile-icon"><?php echo $nav_icons['finance']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span><?php esc_html_e( 'وضعیت اشتراک', 'notan-academy' ); ?></span>
+							</button>
+							<button type="button" class="notan-quick-tile" data-notan-jump-tab="courses">
+								<span class="notan-quick-tile-icon"><?php echo $nav_icons['courses']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span><?php esc_html_e( 'دوره‌های من', 'notan-academy' ); ?></span>
+							</button>
+						</div>
+
 						<div class="notan-fe-card">
-							<h3 style="margin:0 0 12px;"><?php esc_html_e( 'ارسال سریع گزارش هفتگی به مربی', 'notan-academy' ); ?></h3>
+							<h3 style="margin:0 0 12px;font-size:16px;font-weight:800;"><?php esc_html_e( 'ارسال سریع گزارش هفتگی به مربی', 'notan-academy' ); ?></h3>
 							<?php if ( empty( $assignments ) ) : ?>
 								<p class="notan-fe-meta"><?php esc_html_e( 'پس از تخصیص برنامه تمرینی، فرم گزارش هفتگی فعال می‌شود.', 'notan-academy' ); ?></p>
 							<?php else : ?>
@@ -201,16 +314,75 @@ $nav_items = array(
 					</div>
 
 					<div>
+						<div class="notan-chart-card">
+							<div class="notan-fe-head" style="margin-bottom:10px;">
+								<h3 style="margin:0;font-size:16px;font-weight:800;"><?php esc_html_e( 'روند پیشرفت', 'notan-academy' ); ?></h3>
+								<span class="notan-fe-badge is-done"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) ( $progress['completion_percent'] ?? 0 ) . '%' ) ); ?></span>
+							</div>
+							<?php if ( ! empty( $trend ) ) : ?>
+								<?php
+								$pts_count = count( $trend );
+								$svg_w     = 380;
+								$svg_h     = 155;
+								$pad_x     = 26;
+								$pad_top   = 18;
+								$pad_bot   = 28;
+								$plot_h    = $svg_h - $pad_top - $pad_bot;
+								$plot_w    = $svg_w - ( $pad_x * 2 );
+								$coords    = array();
+								foreach ( array_values( $trend ) as $idx => $pt ) {
+									$pct = max( 0, min( 100, (int) ( $pt['completion_percent'] ?? 0 ) ) );
+									$cx  = $pts_count > 1 ? $pad_x + (int) round( ( $idx / ( $pts_count - 1 ) ) * $plot_w ) : (int) round( $svg_w / 2 );
+									$cy  = $pad_top + (int) round( ( ( 100 - $pct ) / 100 ) * $plot_h );
+									$coords[] = array( 'x' => $cx, 'y' => $cy, 'pct' => $pct );
+								}
+								$poly_points = implode(
+									' ',
+									array_map(
+										static function ( $c ) {
+											return $c['x'] . ',' . $c['y'];
+										},
+										$coords
+									)
+								);
+								$first_x     = $coords[0]['x'];
+								$last_x      = $coords[ count( $coords ) - 1 ]['x'];
+								$area_points = $first_x . ',' . ( $svg_h - $pad_bot ) . ' ' . $poly_points . ' ' . $last_x . ',' . ( $svg_h - $pad_bot );
+								?>
+								<svg viewBox="0 0 380 155" style="width:100%;height:auto;display:block;" role="img" aria-label="<?php esc_attr_e( 'نمودار روند پیشرفت هفتگی', 'notan-academy' ); ?>">
+									<defs>
+										<linearGradient id="notanProgressGrad" x1="0" y1="0" x2="0" y2="1">
+											<stop offset="0%" stop-color="#00A878" stop-opacity="0.28"/>
+											<stop offset="100%" stop-color="#00A878" stop-opacity="0.02"/>
+										</linearGradient>
+									</defs>
+									<line x1="20" y1="18" x2="360" y2="18" stroke="#E5ECE9" stroke-dasharray="4 4"/>
+									<line x1="20" y1="72" x2="360" y2="72" stroke="#E5ECE9" stroke-dasharray="4 4"/>
+									<line x1="20" y1="127" x2="360" y2="127" stroke="#E5ECE9"/>
+									<?php if ( $pts_count > 1 ) : ?>
+										<polygon points="<?php echo esc_attr( $area_points ); ?>" fill="url(#notanProgressGrad)"/>
+										<polyline fill="none" stroke="#00A878" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="<?php echo esc_attr( $poly_points ); ?>"/>
+									<?php endif; ?>
+									<?php foreach ( $coords as $c ) : ?>
+										<circle cx="<?php echo esc_attr( (string) $c['x'] ); ?>" cy="<?php echo esc_attr( (string) $c['y'] ); ?>" r="4.5" fill="#FFFFFF" stroke="#00A878" stroke-width="2.5"/>
+										<text x="<?php echo esc_attr( (string) $c['x'] ); ?>" y="<?php echo esc_attr( (string) ( $svg_h - 8 ) ); ?>" text-anchor="middle" font-size="10" fill="#71817C"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $c['pct'] . '%' ) ); ?></text>
+									<?php endforeach; ?>
+								</svg>
+							<?php else : ?>
+								<div class="notan-empty-state"><?php esc_html_e( 'پس از ثبت اولین گزارش هفتگی یا تکمیل تمرین‌ها، نمودار روند پیشرفت شما نمایش داده می‌شود.', 'notan-academy' ); ?></div>
+							<?php endif; ?>
+						</div>
+
 						<div class="notan-fe-card">
 							<div class="notan-fe-head" style="margin-bottom:10px;">
-								<h3><?php esc_html_e( 'آخرین اعلان‌ها', 'notan-academy' ); ?></h3>
+								<h3 style="margin:0;font-size:15px;font-weight:800;"><?php esc_html_e( 'آخرین اطلاعیه‌ها', 'notan-academy' ); ?></h3>
 								<button type="button" class="notan-fe-btn notan-fe-btn--ghost" data-notan-jump-tab="notifications"><?php esc_html_e( 'همه', 'notan-academy' ); ?></button>
 							</div>
 							<?php if ( empty( $notif_data['items'] ) ) : ?>
-								<p class="notan-fe-meta"><?php esc_html_e( 'اعلان جدیدی ثبت نشده است.', 'notan-academy' ); ?></p>
+								<p class="notan-fe-meta"><?php esc_html_e( 'اطلاعیه جدیدی ثبت نشده است.', 'notan-academy' ); ?></p>
 							<?php else : ?>
 								<?php foreach ( array_slice( (array) $notif_data['items'], 0, 3 ) as $n ) : ?>
-									<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);font-size:12px;">
+									<div style="padding:9px 12px;margin-bottom:8px;border-radius:10px;background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);font-size:12px;">
 										<strong style="display:block;color:var(--nt-ink-900);"><?php echo esc_html( (string) $n->title ); ?></strong>
 										<span class="notan-fe-meta"><?php echo esc_html( Notan_Academy_Jalali::format_date( (string) $n->created_at, true ) ); ?></span>
 									</div>
@@ -220,7 +392,7 @@ $nav_items = array(
 
 						<div class="notan-fe-card">
 							<div class="notan-fe-head" style="margin-bottom:10px;">
-								<h3><?php esc_html_e( 'آخرین پرداخت‌ها', 'notan-academy' ); ?></h3>
+								<h3 style="margin:0;font-size:15px;font-weight:800;"><?php esc_html_e( 'آخرین پرداخت‌ها', 'notan-academy' ); ?></h3>
 								<button type="button" class="notan-fe-btn notan-fe-btn--ghost" data-notan-jump-tab="finance"><?php esc_html_e( 'سوابق مالی', 'notan-academy' ); ?></button>
 							</div>
 							<?php if ( empty( $payments ) ) : ?>
@@ -229,7 +401,7 @@ $nav_items = array(
 								<?php foreach ( array_slice( $payments, 0, 3 ) as $pay ) : ?>
 									<div style="padding:8px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;align-items:center;font-size:12px;">
 										<span><?php echo esc_html( (string) ( $pay['title'] ?? $pay['invoice_ref'] ?? '#' . $pay['id'] ) ); ?></span>
-										<strong><?php echo esc_html( Notan_Academy_Jalali::format_toman( (int) ( $pay['amount_toman'] ?? 0 ) ) ); ?></strong>
+										<strong style="color:var(--nt-brand-800);"><?php echo esc_html( Notan_Academy_Jalali::format_toman( (int) ( $pay['amount_toman'] ?? 0 ) ) ); ?></strong>
 									</div>
 								<?php endforeach; ?>
 							<?php endif; ?>
@@ -238,7 +410,7 @@ $nav_items = array(
 				</div>
 			</div>
 
-			<!-- 2. Native Courses (Mockup 8) -->
+			<!-- 2. Native Courses -->
 			<div class="notan-fe-pane" data-notan-pane="courses">
 				<div class="notan-fe-card">
 					<div class="notan-fe-head">
@@ -304,7 +476,7 @@ $nav_items = array(
 				</div>
 			</div>
 
-			<!-- 3. Training Program & Session Media Execution (Mockup 12) -->
+			<!-- 3. Training Program & Session Media Execution -->
 			<div class="notan-fe-pane" data-notan-pane="programs">
 				<div class="notan-fe-card">
 					<div class="notan-fe-head">
@@ -357,7 +529,7 @@ $nav_items = array(
 														<div>
 															<strong><?php echo esc_html( $it['title'] ); ?></strong>
 															<span class="notan-fe-meta">(<?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( 'هفته ' . $it['week_number'] . ' · روز ' . $it['day_number'] ) ); ?>)</span>
-															<div class="notan-fe-meta" style="color:var(--nt-brand-700);font-weight:600;margin-top:2px;">
+															<div class="notan-fe-meta" style="color:var(--nt-brand-700);font-weight:700;margin-top:3px;">
 																<?php
 																$targets = array();
 																if ( (int) $it['target_sets'] > 0 || '' !== $it['target_reps'] ) {
@@ -389,9 +561,9 @@ $nav_items = array(
 															<?php endif; ?>
 															<?php if ( ! empty( $it['media']['video_url'] ) || ! empty( $it['media']['audio_url'] ) || ! empty( $it['media']['image_url'] ) ) : ?>
 																<div class="notan-media-pills">
-																	<?php if ( ! empty( $it['media']['video_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['video_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill">🎬 <?php esc_html_e( 'ویدئوی اجرای صحیح', 'notan-academy' ); ?></a><?php endif; ?>
-																	<?php if ( ! empty( $it['media']['image_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['image_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill">🖼 <?php esc_html_e( 'تصویر / GIF حرکت', 'notan-academy' ); ?></a><?php endif; ?>
-																	<?php if ( ! empty( $it['media']['audio_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['audio_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill">🎧 <?php esc_html_e( 'راهنمای صوتی مربی', 'notan-academy' ); ?></a><?php endif; ?>
+																	<?php if ( ! empty( $it['media']['video_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['video_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill"><?php esc_html_e( 'ویدئوی اجرای صحیح', 'notan-academy' ); ?></a><?php endif; ?>
+																	<?php if ( ! empty( $it['media']['image_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['image_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill"><?php esc_html_e( 'تصویر / GIF حرکت', 'notan-academy' ); ?></a><?php endif; ?>
+																	<?php if ( ! empty( $it['media']['audio_url'] ) ) : ?><a href="<?php echo esc_url( $it['media']['audio_url'] ); ?>" target="_blank" rel="noopener" class="notan-media-pill"><?php esc_html_e( 'راهنمای صوتی مربی', 'notan-academy' ); ?></a><?php endif; ?>
 																</div>
 															<?php endif; ?>
 														</div>
@@ -460,46 +632,50 @@ $nav_items = array(
 			<div class="notan-fe-pane" data-notan-pane="classes">
 				<div class="notan-fe-card">
 					<h3><?php esc_html_e( 'کلاس‌های ثبت‌نام‌شده', 'notan-academy' ); ?></h3>
-					<table class="notan-fe-table">
-						<thead><tr><th><?php esc_html_e( 'کلاس', 'notan-academy' ); ?></th><th><?php esc_html_e( 'زمان‌بندی', 'notan-academy' ); ?></th><th><?php esc_html_e( 'وضعیت', 'notan-academy' ); ?></th></tr></thead>
-						<tbody>
-							<?php if ( empty( $enrollments ) ) : ?>
-								<tr><td colspan="3"><?php esc_html_e( 'در هیچ کلاسی ثبت‌نام نشده‌اید.', 'notan-academy' ); ?></td></tr>
-							<?php else : ?>
-								<?php foreach ( $enrollments as $enr ) : ?>
-									<tr>
-										<td><?php echo esc_html( (string) ( $enr->class_title ?? '' ) ); ?></td>
-										<td><?php echo esc_html( (string) ( $enr->schedule_text ?? '—' ) ); ?></td>
-										<td><?php echo esc_html( Notan_Academy_Jalali::status_label( (string) $enr->status ) ); ?></td>
-									</tr>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</tbody>
-					</table>
+					<div style="overflow-x:auto;">
+						<table class="notan-fe-table">
+							<thead><tr><th><?php esc_html_e( 'کلاس', 'notan-academy' ); ?></th><th><?php esc_html_e( 'زمان‌بندی', 'notan-academy' ); ?></th><th><?php esc_html_e( 'وضعیت', 'notan-academy' ); ?></th></tr></thead>
+							<tbody>
+								<?php if ( empty( $enrollments ) ) : ?>
+									<tr><td colspan="3"><?php esc_html_e( 'در هیچ کلاسی ثبت‌نام نشده‌اید.', 'notan-academy' ); ?></td></tr>
+								<?php else : ?>
+									<?php foreach ( $enrollments as $enr ) : ?>
+										<tr>
+											<td><?php echo esc_html( (string) ( $enr->class_title ?? '' ) ); ?></td>
+											<td><?php echo esc_html( (string) ( $enr->schedule_text ?? '—' ) ); ?></td>
+											<td><?php echo esc_html( Notan_Academy_Jalali::status_label( (string) $enr->status ) ); ?></td>
+										</tr>
+									<?php endforeach; ?>
+								<?php endif; ?>
+							</tbody>
+						</table>
+					</div>
 				</div>
 				<div class="notan-fe-card">
 					<h3><?php esc_html_e( 'سوابق حضوروغیاب ثبت‌شده توسط مربی و پذیرش', 'notan-academy' ); ?></h3>
-					<table class="notan-fe-table">
-						<thead><tr><th><?php esc_html_e( 'کلاس / دوره', 'notan-academy' ); ?></th><th><?php esc_html_e( 'تاریخ', 'notan-academy' ); ?></th><th><?php esc_html_e( 'وضعیت', 'notan-academy' ); ?></th></tr></thead>
-						<tbody>
-							<?php if ( empty( $attendance ) ) : ?>
-								<tr><td colspan="3"><?php esc_html_e( 'هنوز رکورد حضوری ثبت نشده است.', 'notan-academy' ); ?></td></tr>
-							<?php else : ?>
-								<?php foreach ( $attendance as $att ) : ?>
-									<?php
-									$att_title = ! empty( $att->class_title )
-										? (string) $att->class_title
-										: ( ! empty( $att->course_title ) ? (string) $att->course_title : __( 'جلسه تمرینی اختصاصی', 'notan-academy' ) );
-									?>
-									<tr>
-										<td><?php echo esc_html( $att_title ); ?></td>
-										<td><?php echo esc_html( Notan_Academy_Jalali::format_date( (string) $att->session_date ) ); ?></td>
-										<td><?php echo esc_html( Notan_Academy_Jalali::status_label( (string) $att->status ) ); ?></td>
-									</tr>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</tbody>
-					</table>
+					<div style="overflow-x:auto;">
+						<table class="notan-fe-table">
+							<thead><tr><th><?php esc_html_e( 'کلاس / دوره', 'notan-academy' ); ?></th><th><?php esc_html_e( 'تاریخ', 'notan-academy' ); ?></th><th><?php esc_html_e( 'وضعیت', 'notan-academy' ); ?></th></tr></thead>
+							<tbody>
+								<?php if ( empty( $attendance ) ) : ?>
+									<tr><td colspan="3"><?php esc_html_e( 'هنوز رکورد حضوری ثبت نشده است.', 'notan-academy' ); ?></td></tr>
+								<?php else : ?>
+									<?php foreach ( $attendance as $att ) : ?>
+										<?php
+										$att_title = ! empty( $att->class_title )
+											? (string) $att->class_title
+											: ( ! empty( $att->course_title ) ? (string) $att->course_title : __( 'جلسه تمرینی اختصاصی', 'notan-academy' ) );
+										?>
+										<tr>
+											<td><?php echo esc_html( $att_title ); ?></td>
+											<td><?php echo esc_html( Notan_Academy_Jalali::format_date( (string) $att->session_date ) ); ?></td>
+											<td><?php echo esc_html( Notan_Academy_Jalali::status_label( (string) $att->status ) ); ?></td>
+										</tr>
+									<?php endforeach; ?>
+								<?php endif; ?>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 
@@ -581,9 +757,8 @@ $nav_items = array(
 						<div class="notan-fe-kpi"><span><?php esc_html_e( 'در انتظار انجام', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) $progress['incomplete_items'] ) ); ?></strong></div>
 						<div class="notan-fe-kpi"><span><?php esc_html_e( 'جاافتاده', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (int) $progress['missed_items'] ) ); ?></strong></div>
 					</div>
-					<?php $trend = (array) ( $progress['weekly_trend'] ?? array() ); ?>
 					<?php if ( ! empty( $trend ) ) : ?>
-						<svg viewBox="0 0 600 180" style="width:100%;max-width:600px;height:180px;background:var(--nt-mist-100);border-radius:10px;padding:10px;" role="img" aria-label="نمودار روند پیشرفت هفتگی">
+						<svg viewBox="0 0 600 180" style="width:100%;max-width:600px;height:180px;background:var(--nt-mist-100);border-radius:12px;padding:10px;border:1px solid var(--nt-mist-200);" role="img" aria-label="<?php esc_attr_e( 'نمودار روند پیشرفت هفتگی', 'notan-academy' ); ?>">
 							<?php
 							$count_t = count( $trend );
 							$step    = max( 40, (int) floor( 560 / max( 1, $count_t ) ) );
@@ -593,8 +768,8 @@ $nav_items = array(
 								$x   = 20 + ( $idx * $step );
 								$y   = 145 - $h;
 							?>
-								<rect x="<?php echo esc_attr( (string) $x ); ?>" y="<?php echo esc_attr( (string) $y ); ?>" width="<?php echo esc_attr( (string) max( 18, $step - 14 ) ); ?>" height="<?php echo esc_attr( (string) $h ); ?>" rx="4" fill="#16A34A" />
-								<text x="<?php echo esc_attr( (string) ( $x + 8 ) ); ?>" y="165" font-size="11" fill="#475569"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (string) ( $pct . '%' ) ) ); ?></text>
+								<rect x="<?php echo esc_attr( (string) $x ); ?>" y="<?php echo esc_attr( (string) $y ); ?>" width="<?php echo esc_attr( (string) max( 18, $step - 14 ) ); ?>" height="<?php echo esc_attr( (string) $h ); ?>" rx="6" fill="#00A878" />
+								<text x="<?php echo esc_attr( (string) ( $x + 8 ) ); ?>" y="165" font-size="11" fill="#71817C"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( (string) ( $pct . '%' ) ) ); ?></text>
 							<?php endforeach; ?>
 						</svg>
 					<?php else : ?>
@@ -660,7 +835,7 @@ $nav_items = array(
 				</div>
 			</div>
 
-			<!-- 9. Subscriptions & 5-Col Payments Table (Mockups 15–16) -->
+			<!-- 9. Subscriptions & Payments Table -->
 			<div class="notan-fe-pane" data-notan-pane="finance">
 				<div class="notan-fe-card">
 					<h3><?php esc_html_e( 'اشتراک فعال و گزینه‌های تمدید', 'notan-academy' ); ?></h3>
@@ -716,7 +891,7 @@ $nav_items = array(
 				</div>
 			</div>
 
-			<!-- 10. Notifications Center with All/Unread Filter (Mockup 18) -->
+			<!-- 10. Notifications Center -->
 			<div class="notan-fe-pane" data-notan-pane="notifications">
 				<div class="notan-fe-card">
 					<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
@@ -748,23 +923,23 @@ $nav_items = array(
 				</div>
 			</div>
 
-			<!-- 11. Athlete 360 Summary + Account Settings (Mockups 9 & 26) -->
+			<!-- 11. Athlete 360 Summary + Account Settings -->
 			<div class="notan-fe-pane" data-notan-pane="profile">
 				<div class="notan-fe-card">
 					<h3 style="margin:0 0 14px;"><?php esc_html_e( 'نمای ۳۶۰ درجه ورزشکار', 'notan-academy' ); ?></h3>
 					<div class="notan-fe-grid-3">
-						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:10px;padding:14px;font-size:12px;">
+						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:12px;padding:14px;font-size:12px;">
 							<strong style="display:block;margin-bottom:10px;color:var(--nt-ink-900);"><?php esc_html_e( 'اطلاعات تماس و اضطراری', 'notan-academy' ); ?></strong>
 							<div style="padding:5px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;"><span><?php esc_html_e( 'موبایل:', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( is_array( $profile ) ? (string) ( $profile['mobile'] ?: '—' ) : '—' ) ); ?></strong></div>
 							<div style="padding:5px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;"><span><?php esc_html_e( 'تماس اضطراری:', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( is_array( $profile ) ? (string) ( $profile['emergency_contact'] ?: '—' ) : '—' ) ); ?></strong></div>
 							<div style="padding:5px 0;display:flex;justify-content:space-between;"><span><?php esc_html_e( 'سلامت:', 'notan-academy' ); ?></span><strong><?php echo ! empty( $hp['has_injury_flag'] ) ? esc_html__( 'دارای سابقه آسیب', 'notan-academy' ) : esc_html__( 'تاییدشده', 'notan-academy' ); ?></strong></div>
 						</div>
-						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:10px;padding:14px;font-size:12px;">
+						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:12px;padding:14px;font-size:12px;">
 							<strong style="display:block;margin-bottom:10px;color:var(--nt-ink-900);"><?php esc_html_e( 'دوره‌ها و برنامه فعال', 'notan-academy' ); ?></strong>
 							<div style="padding:5px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;"><span><?php esc_html_e( 'دوره‌های من:', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( count( $my_courses ) . ' دوره' ) ); ?></strong></div>
 							<div style="padding:5px 0;display:flex;justify-content:space-between;"><span><?php esc_html_e( 'برنامه تمرینی:', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( count( $assignments ) . ' برنامه' ) ); ?></strong></div>
 						</div>
-						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:10px;padding:14px;font-size:12px;">
+						<div style="background:var(--nt-mist-100);border:1px solid var(--nt-mist-200);border-radius:12px;padding:14px;font-size:12px;">
 							<strong style="display:block;margin-bottom:10px;color:var(--nt-ink-900);"><?php esc_html_e( 'اشتراک و حضور اخیر', 'notan-academy' ); ?></strong>
 							<div style="padding:5px 0;border-bottom:1px solid var(--nt-mist-200);display:flex;justify-content:space-between;"><span><?php esc_html_e( 'اشتراک:', 'notan-academy' ); ?></span><strong><?php echo $active_sub ? esc_html( Notan_Academy_Jalali::format_date( (string) ( $active_sub['expiry_date'] ?? '' ) ) ) : esc_html__( 'غیرفعال', 'notan-academy' ); ?></strong></div>
 							<div style="padding:5px 0;display:flex;justify-content:space-between;"><span><?php esc_html_e( 'حضور ثبت‌شده:', 'notan-academy' ); ?></span><strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $att_present . ' از ' . $att_total ) ); ?></strong></div>
@@ -822,4 +997,28 @@ $nav_items = array(
 			</div>
 		</div>
 	</div>
+
+	<!-- Sticky Mobile Bottom Navigation Bar (Reference 1 & 3 Mobile Dashboard) -->
+	<nav class="notan-mobile-bottom-nav" aria-label="<?php esc_attr_e( 'ناوبری سریع موبایل ورزشکار', 'notan-academy' ); ?>">
+		<button type="button" class="notan-mobile-nav-btn is-active" data-notan-tab="overview" data-notan-label="<?php esc_attr_e( 'پیشخوان', 'notan-academy' ); ?>">
+			<?php echo $nav_icons['overview']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span><?php esc_html_e( 'خانه', 'notan-academy' ); ?></span>
+		</button>
+		<button type="button" class="notan-mobile-nav-btn" data-notan-tab="programs" data-notan-label="<?php esc_attr_e( 'برنامه تمرینی من', 'notan-academy' ); ?>">
+			<?php echo $nav_icons['programs']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span><?php esc_html_e( 'تمرین‌ها', 'notan-academy' ); ?></span>
+		</button>
+		<button type="button" class="notan-mobile-nav-btn" data-notan-tab="courses" data-notan-label="<?php esc_attr_e( 'دوره‌های من', 'notan-academy' ); ?>">
+			<?php echo $nav_icons['courses']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span><?php esc_html_e( 'دوره‌ها', 'notan-academy' ); ?></span>
+		</button>
+		<button type="button" class="notan-mobile-nav-btn" data-notan-tab="profile" data-notan-label="<?php esc_attr_e( 'پروفایل و تنظیمات', 'notan-academy' ); ?>">
+			<?php echo $nav_icons['profile']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span><?php esc_html_e( 'پروفایل', 'notan-academy' ); ?></span>
+		</button>
+		<button type="button" class="notan-mobile-nav-btn" data-notan-mobile-menu-toggle aria-expanded="false">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+			<span><?php esc_html_e( 'منو', 'notan-academy' ); ?></span>
+		</button>
+	</nav>
 </div>

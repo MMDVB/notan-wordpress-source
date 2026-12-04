@@ -2,8 +2,6 @@
 /**
  * Template Name: مربیان آکادمی نوتان (Coaches Directory)
  *
- * لایه نمایشی فهرست و پروفایل مربیان رسمی آکادمی از طریق افزونه Notan Academy.
- *
  * @package Notan
  * @since 3.0.0
  */
@@ -14,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 ?>
-<section class="py-12 bg-mist-50">
+<section class="py-10 bg-mist-50">
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 		<?php
 		if ( function_exists( 'notan_academy_is_active' ) && notan_academy_is_active() ) {

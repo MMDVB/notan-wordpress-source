@@ -178,16 +178,28 @@ function notan_customize_register( $wp_customize ) {
 			'label'   => __( 'لینک تلگرام', 'notan' ),
 			'default' => '',
 		),
+		'notan_youtube'    => array(
+			'label'   => __( 'لینک یوتیوب / آپارات', 'notan' ),
+			'default' => '',
+		),
+		'notan_email'      => array(
+			'label'   => __( 'ایمیل تماس آکادمی (فوتر)', 'notan' ),
+			'default' => 'info@notan.academy',
+		),
 	);
 
 	foreach ( $fields as $setting_id => $meta ) {
+		$sanitize_cb = 'sanitize_text_field';
+		if ( false !== strpos( $setting_id, 'instagram' ) || false !== strpos( $setting_id, 'telegram' ) || false !== strpos( $setting_id, 'youtube' ) ) {
+			$sanitize_cb = 'esc_url_raw';
+		} elseif ( false !== strpos( $setting_id, 'email' ) ) {
+			$sanitize_cb = 'sanitize_email';
+		}
 		$wp_customize->add_setting(
 			$setting_id,
 			array(
 				'default'           => $meta['default'],
-				'sanitize_callback' => false !== strpos( $setting_id, 'instagram' ) || false !== strpos( $setting_id, 'telegram' )
-					? 'esc_url_raw'
-					: 'sanitize_text_field',
+				'sanitize_callback' => $sanitize_cb,
 			)
 		);
 
@@ -282,6 +294,38 @@ if ( ! function_exists( 'notan_get_courses_archive_url' ) ) {
 		}
 		$cpt_link = get_post_type_archive_link( notan_get_course_post_type() );
 		return $cpt_link ? $cpt_link : home_url( '/courses/' );
+	}
+}
+
+if ( ! function_exists( 'notan_get_blog_archive_url' ) ) {
+	function notan_get_blog_archive_url() {
+		$posts_page_id = absint( get_option( 'page_for_posts', 0 ) );
+		if ( $posts_page_id > 0 ) {
+			$link = get_permalink( $posts_page_id );
+			if ( $link ) {
+				return $link;
+			}
+		}
+		foreach ( array( 'blog', 'magazine', 'articles' ) as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page && 'publish' === $page->post_status ) {
+				return get_permalink( $page );
+			}
+		}
+		$archive = get_post_type_archive_link( 'post' );
+		return $archive ? $archive : home_url( '/?post_type=post' );
+	}
+}
+
+if ( ! function_exists( 'notan_estimate_reading_time' ) ) {
+	function notan_estimate_reading_time( $post_id = 0 ) {
+		$post_id = $post_id ? absint( $post_id ) : get_the_ID();
+		$content = wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) );
+		$words   = preg_split( '/\s+/u', trim( $content ), -1, PREG_SPLIT_NO_EMPTY );
+		$minutes = is_array( $words ) ? max( 1, (int) ceil( count( $words ) / 180 ) ) : 1;
+		return function_exists( 'notan_persian_digits' )
+			? notan_persian_digits( $minutes . ' دقیقه' )
+			: ( $minutes . ' دقیقه' );
 	}
 }
 
@@ -434,14 +478,14 @@ if ( ! notan_is_plugin_active() ) {
 }
 
 /**
- * ۶. به‌روزرسانی خودکار عدد سبد خرید هدر هنگام افزودن محصول با AJAX ووکامرس
+ * ۶. به‌روزرسانی خودکار عدد سبد خرید هدر و بهینه‌سازی نمایش صفحه محصول ووکامرس
  */
 function notan_wc_cart_count_fragment( $fragments ) {
 	if ( function_exists( 'WC' ) && WC()->cart ) {
 		ob_start();
 		?>
-		<span id="notan-header-cart-count" class="text-xs font-bold tabular-nums text-brand-600">
-			<?php echo esc_html( WC()->cart->get_cart_contents_count() ); ?>
+		<span id="notan-header-cart-count" class="notan-cart-pill-count tabular-nums">
+			<?php echo esc_html( function_exists( 'notan_persian_digits' ) ? notan_persian_digits( WC()->cart->get_cart_contents_count() ) : WC()->cart->get_cart_contents_count() ); ?>
 		</span>
 		<?php
 		$fragments['#notan-header-cart-count'] = ob_get_clean();
@@ -449,3 +493,97 @@ function notan_wc_cart_count_fragment( $fragments ) {
 	return $fragments;
 }
 add_filter( 'woocommerce_add_to_cart_fragments', 'notan_wc_cart_count_fragment' );
+
+/**
+ * نمایش وضعیت موجودی و جدول مشخصات کلیدی در صفحه تکی محصول ووکامرس مطابق طراحی رفرنس.
+ */
+function notan_wc_single_product_stock_and_specs() {
+	global $product;
+	if ( ! $product || ! is_object( $product ) || ! method_exists( $product, 'is_in_stock' ) ) {
+		return;
+	}
+	$in_stock = $product->is_in_stock();
+	?>
+	<div class="notan-wc-stock-pill <?php echo $in_stock ? '' : 'is-out'; ?>">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+			<?php if ( $in_stock ) : ?>
+				<polyline points="20 6 9 17 4 12"></polyline>
+			<?php else : ?>
+				<line x1="18" y1="6" x2="6" y2="18"></line>
+				<line x1="6" y1="6" x2="18" y2="18"></line>
+			<?php endif; ?>
+		</svg>
+		<span><?php echo $in_stock ? esc_html__( 'موجود در انبار', 'notan' ) : esc_html__( 'ناموجود در انبار', 'notan' ); ?></span>
+	</div>
+	<?php
+	$rows = array();
+	if ( $product->get_weight() ) {
+		$rows[ __( 'وزن', 'notan' ) ] = notan_persian_digits( $product->get_weight() ) . ' ' . get_option( 'woocommerce_weight_unit', 'kg' );
+	}
+	$attrs = $product->get_attributes();
+	if ( is_array( $attrs ) ) {
+		foreach ( $attrs as $attr ) {
+			if ( ! is_object( $attr ) || ! method_exists( $attr, 'get_name' ) ) {
+				continue;
+			}
+			$label = wc_attribute_label( $attr->get_name(), $product );
+			$vals  = array();
+			if ( method_exists( $attr, 'is_taxonomy' ) && $attr->is_taxonomy() ) {
+				$terms = wc_get_product_terms( $product->get_id(), $attr->get_name(), array( 'fields' => 'names' ) );
+				if ( is_array( $terms ) ) {
+					$vals = $terms;
+				}
+			} elseif ( method_exists( $attr, 'get_options' ) ) {
+				$vals = (array) $attr->get_options();
+			}
+			if ( ! empty( $vals ) ) {
+				$rows[ $label ] = implode( '، ', $vals );
+			}
+			if ( count( $rows ) >= 5 ) {
+				break;
+			}
+		}
+	}
+	if ( $product->get_sku() && count( $rows ) < 5 ) {
+		$rows[ __( 'کد محصول (SKU)', 'notan' ) ] = $product->get_sku();
+	}
+	if ( ! empty( $rows ) ) :
+		?>
+		<table class="notan-wc-specs-table" aria-label="<?php esc_attr_e( 'مشخصات محصول', 'notan' ); ?>">
+			<tbody>
+				<?php foreach ( $rows as $k => $v ) : ?>
+					<tr>
+						<th><?php echo esc_html( (string) $k ); ?></th>
+						<td><?php echo esc_html( (string) $v ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	endif;
+}
+add_action( 'woocommerce_single_product_summary', 'notan_wc_single_product_stock_and_specs', 25 );
+
+/**
+ * ۷. ثبت ایمیل واقعی در خبرنامه فوتر (با ذخیره در گزینه‌های وردپرس بدون تغییر اسکیمای دیتابیس)
+ */
+function notan_handle_newsletter_subscribe() {
+	check_ajax_referer( 'notan_newsletter_nonce', 'nonce' );
+	$email = isset( $_POST['email'] ) ? sanitize_email( (string) wp_unslash( $_POST['email'] ) ) : '';
+	if ( '' === $email || ! is_email( $email ) ) {
+		wp_send_json_error( array( 'message' => __( 'لطفاً یک نشانی ایمیل معتبر وارد کنید.', 'notan' ) ), 400 );
+	}
+	$list = get_option( 'notan_newsletter_subscribers', array() );
+	$list = is_array( $list ) ? $list : array();
+	if ( ! in_array( strtolower( $email ), $list, true ) ) {
+		if ( count( $list ) >= 5000 ) {
+			array_shift( $list );
+		}
+		$list[] = strtolower( $email );
+		update_option( 'notan_newsletter_subscribers', $list, false );
+	}
+	wp_send_json_success( array( 'message' => __( 'ایمیل شما با موفقیت در خبرنامه آکادمی نوتان ثبت شد.', 'notan' ) ) );
+}
+add_action( 'wp_ajax_notan_newsletter_subscribe', 'notan_handle_newsletter_subscribe' );
+add_action( 'wp_ajax_nopriv_notan_newsletter_subscribe', 'notan_handle_newsletter_subscribe' );
+

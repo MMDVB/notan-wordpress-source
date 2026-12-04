@@ -165,9 +165,11 @@ $notan_test_store = array(
 	'actions'          => array(),
 	'is_admin'         => false,
 	'redirects'        => array(),
-	'posts'            => array(),
-	'dbdelta_callback' => null,
-	'dbdelta_calls'    => 0,
+	'posts'                   => array(),
+	'dbdelta_callback'        => null,
+	'dbdelta_calls'           => 0,
+	'media_sideload_callback' => null,
+	'attachment_urls'         => array(),
 );
 
 if ( ! function_exists( '__' ) ) {
@@ -649,6 +651,22 @@ if ( ! function_exists( 'dbDelta' ) ) {
 			return call_user_func( $notan_test_store['dbdelta_callback'], $queries, $execute );
 		}
 		return array();
+	}
+}
+if ( ! function_exists( 'media_handle_sideload' ) ) {
+	function media_handle_sideload( $file_array, $post_id = 0, $desc = null, $post_data = array(), $overrides = array() ) {
+		global $notan_test_store;
+		if ( is_callable( $notan_test_store['media_sideload_callback'] ) ) {
+			return call_user_func( $notan_test_store['media_sideload_callback'], $file_array, $post_id, $desc, $post_data, $overrides );
+		}
+		return new WP_Error( 'upload_handler_unavailable', 'Test media sideload handler not configured.', array( 'status' => 500 ) );
+	}
+}
+if ( ! function_exists( 'wp_get_attachment_url' ) ) {
+	function wp_get_attachment_url( $attachment_id = 0 ) {
+		global $notan_test_store;
+		$id = (int) $attachment_id;
+		return isset( $notan_test_store['attachment_urls'][ $id ] ) ? (string) $notan_test_store['attachment_urls'][ $id ] : '';
 	}
 }
 

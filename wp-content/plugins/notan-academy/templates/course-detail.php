@@ -2,10 +2,6 @@
 /**
  * Notan Academy — Native Course Detail, Collapsible Syllabus & Confirmation Modal (v3.0.0)
  *
- * Displays structured syllabus modules/sessions, prerequisites, coach profile link,
- * sticky summary sidebar, interactive enrollment confirmation modal (goal + consent),
- * and live session progress tracking for enrolled athletes.
- *
  * @var \NotanAcademy\Core\Container $container
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -60,28 +56,26 @@ if ( $single && ! empty( $single['coach_user_id'] ) ) {
 			? Notan_Academy_Jalali::format_toman( (int) $single['price_toman'] )
 			: __( 'رایگان', 'notan-academy' );
 		?>
+		<div class="notan-fe-hero">
+			<div>
+				<span class="notan-fe-hero-kicker"><?php echo esc_html( (string) $single['category_label'] . ' · ' . (string) $single['course_type_label'] ); ?></span>
+				<h2><?php echo esc_html( (string) $single['title'] ); ?></h2>
+				<div class="notan-fe-hero-sub">
+					<?php echo esc_html( __( 'سطح:', 'notan-academy' ) . ' ' . (string) $single['difficulty_label'] . ' · ' . Notan_Academy_Jalali::status_label( (string) $single['status'] ) ); ?>
+				</div>
+			</div>
+			<a href="<?php echo esc_url( $courses_base_url ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'همه دوره‌ها', 'notan-academy' ); ?></a>
+		</div>
+
 		<div class="notan-fe-detail-grid">
-			<!-- Main Course Info + Syllabus -->
 			<div>
 				<div class="notan-fe-card">
 					<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
-					<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-						<div class="notan-fe-meta" style="font-size:12px;">
-							<?php
-							echo esc_html(
-								(string) $single['category_label'] . ' · ' . (string) $single['course_type_label'] . ' · ' . __( 'سطح:', 'notan-academy' ) . ' ' . (string) $single['difficulty_label'] . ' · ' . Notan_Academy_Jalali::status_label( (string) $single['status'] )
-							);
-							?>
-						</div>
-						<a href="<?php echo esc_url( $courses_base_url ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'همه دوره‌ها', 'notan-academy' ); ?></a>
-					</div>
-
-					<h2 style="margin:0 0 12px;font-size:24px;color:var(--nt-ink-900);"><?php echo esc_html( (string) $single['title'] ); ?></h2>
 					<?php if ( '' !== (string) $single['description'] ) : ?>
-						<p style="line-height:1.9;color:#334155;margin:0 0 16px;"><?php echo nl2br( esc_html( (string) $single['description'] ) ); ?></p>
+						<p style="line-height:1.9;color:var(--nt-ink-700);margin:0 0 18px;font-size:14px;"><?php echo nl2br( esc_html( (string) $single['description'] ) ); ?></p>
 					<?php endif; ?>
 
-					<div class="notan-fe-kpi-row" style="margin-bottom:0;padding-top:14px;border-top:1px solid var(--nt-mist-200);">
+					<div class="notan-fe-kpi-row" style="margin-bottom:0;padding-top:16px;border-top:1px solid var(--nt-mist-200);">
 						<div class="notan-fe-kpi">
 							<span><?php esc_html_e( 'مدت دوره', 'notan-academy' ); ?></span>
 							<strong><?php echo '' !== (string) $single['duration_label'] ? esc_html( (string) $single['duration_label'] ) : esc_html( Notan_Academy_Jalali::to_persian_digits( (int) $single['sessions_count'] . ' جلسه' ) ); ?></strong>
@@ -92,7 +86,7 @@ if ( $single && ! empty( $single['coach_user_id'] ) ) {
 						</div>
 						<div class="notan-fe-kpi">
 							<span><?php esc_html_e( 'ظرفیت', 'notan-academy' ); ?></span>
-							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $cap > 0 ? "{$enr} / {$cap} نفر" : "{$enr} نفر" ) ); ?></strong>
+							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $cap > 0 ? "{$enr} / {$cap}" : "{$enr} نفر" ) ); ?></strong>
 						</div>
 						<?php if ( $is_enrolled ) : ?>
 							<div class="notan-fe-kpi">
@@ -173,16 +167,17 @@ if ( $single && ! empty( $single['coach_user_id'] ) ) {
 				</div>
 			</div>
 
-			<!-- Sticky Sidebar Enrollment & Coach Card -->
 			<div class="notan-fe-detail-aside">
 				<div class="notan-fe-card">
 					<?php if ( ! empty( $single['thumbnail_url'] ) ) : ?>
 						<img src="<?php echo esc_url( (string) $single['thumbnail_url'] ); ?>" alt="<?php echo esc_attr( (string) $single['title'] ); ?>" class="notan-course-cover" />
+					<?php else : ?>
+						<div class="notan-course-cover" style="display:flex;align-items:center;justify-content:center;color:var(--nt-brand-400);font-weight:800;font-family:var(--font-display,'Outfit',sans-serif);letter-spacing:0.1em;font-size:20px;">NOTAN</div>
 					<?php endif; ?>
 
 					<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
 						<span class="notan-fe-meta"><?php esc_html_e( 'شهریه دوره', 'notan-academy' ); ?></span>
-						<strong style="font-size:18px;color:var(--nt-ink-900);"><?php echo esc_html( $fee_label ); ?></strong>
+						<strong style="font-size:20px;color:var(--nt-ink-900);"><?php echo esc_html( $fee_label ); ?></strong>
 					</div>
 
 					<div style="margin-bottom:14px;">
@@ -226,7 +221,6 @@ if ( $single && ! empty( $single['coach_user_id'] ) ) {
 		</div>
 
 		<?php if ( is_user_logged_in() && ! $is_enrolled && ! $is_full && ( (int) $single['wc_product_id'] <= 0 || ! function_exists( 'wc_get_product' ) ) ) : ?>
-			<!-- Enrollment Confirmation Modal (Mockup 7) -->
 			<div class="notan-modal-backdrop" data-notan-enroll-modal role="dialog" aria-modal="true" aria-labelledby="notan-enroll-modal-title">
 				<div class="notan-modal-dialog">
 					<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">

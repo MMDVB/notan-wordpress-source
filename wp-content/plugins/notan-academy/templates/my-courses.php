@@ -2,9 +2,6 @@
 /**
  * Notan Academy — Athlete Enrolled Native Courses & Live Progress View (v3.0.0)
  *
- * 2-column course cards with live progress bar, course detail link,
- * and collapsible session completion checklist.
- *
  * @var \NotanAcademy\Core\Container $container
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,12 +12,13 @@ $uid        = get_current_user_id();
 $my_courses = $container->get( 'course_service' )->get_my_courses( $uid );
 ?>
 <div class="notan-fe-shell" dir="rtl">
-	<div class="notan-fe-head">
+	<div class="notan-fe-hero">
 		<div>
+			<span class="notan-fe-hero-kicker"><?php esc_html_e( 'آموزش و پیشرفت', 'notan-academy' ); ?></span>
 			<h2><?php esc_html_e( 'دوره‌های من، پیشرفت و برنامه جلسات', 'notan-academy' ); ?></h2>
-			<div class="notan-fe-meta"><?php esc_html_e( 'مشاهده سرفصل‌ها، ثبت تکمیل جلسات و پیگیری پیشرفت دوره‌های ثبت‌نام‌شده', 'notan-academy' ); ?></div>
+			<div class="notan-fe-hero-sub"><?php esc_html_e( 'مشاهده سرفصل‌ها، ثبت تکمیل جلسات و پیگیری پیشرفت دوره‌های ثبت‌نام‌شده', 'notan-academy' ); ?></div>
 		</div>
-		<a href="<?php echo esc_url( function_exists( 'notan_academy_get_course_url' ) ? notan_academy_get_course_url() : home_url( '/courses/' ) ); ?>" class="notan-fe-btn notan-fe-btn--ghost"><?php esc_html_e( 'مرور همه دوره‌ها', 'notan-academy' ); ?></a>
+		<a href="<?php echo esc_url( function_exists( 'notan_academy_get_course_url' ) ? notan_academy_get_course_url() : home_url( '/courses/' ) ); ?>" class="notan-fe-btn"><?php esc_html_e( 'مرور همه دوره‌ها', 'notan-academy' ); ?></a>
 	</div>
 
 	<?php if ( empty( $my_courses ) ) : ?>
@@ -39,12 +37,12 @@ $my_courses = $container->get( 'course_service' )->get_my_courses( $uid );
 				$course_ref = '' !== (string) ( $mc['slug'] ?? '' ) ? (string) $mc['slug'] : $cid;
 				$detail_url = function_exists( 'notan_academy_get_course_url' ) ? notan_academy_get_course_url( $course_ref ) : add_query_arg( 'notan_course', $cid );
 				?>
-				<div class="notan-fe-card notan-course-card">
+				<div class="notan-fe-card" style="display:flex;flex-direction:column;height:100%;margin-bottom:0;">
 					<div data-notan-feedback class="notan-fe-alert" style="display:none;"></div>
 					<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
 						<div>
-							<h3 style="margin:0 0 4px;font-size:17px;">
-								<a href="<?php echo esc_url( $detail_url ); ?>" style="color:inherit;text-decoration:none;"><?php echo esc_html( (string) $mc['title'] ); ?></a>
+							<h3 style="margin:0 0 4px;font-size:17px;font-weight:800;">
+								<a href="<?php echo esc_url( $detail_url ); ?>" style="color:var(--nt-ink-900);text-decoration:none;"><?php echo esc_html( (string) $mc['title'] ); ?></a>
 							</h3>
 							<div class="notan-fe-meta" style="font-size:12px;">
 								<?php echo esc_html( (string) ( $mc['coach_name'] ?: 'مربی آکادمی' ) ); ?>

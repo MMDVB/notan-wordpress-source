@@ -1,0 +1,780 @@
+/* Notan Academy — Frontend Components & Panels (Unified with Notan Theme Tokens, RTL, Tabular Figures) */
+.notan-fe-shell,
+.notan-fe-compact {
+	--nt-ink-900: #0F172A;
+	--nt-ink-600: #475569;
+	--nt-mist-100: #F8FAFC;
+	--nt-mist-200: #E2E8F0;
+	--nt-brand-700: #16A34A;
+	--nt-brand-800: #15803D;
+	--nt-accent-600: #15803D;
+	--nt-danger-600: #B91C1C;
+	direction: rtl;
+	color: var(--nt-ink-900);
+	font-family: var(--font-sans, 'Vazirmatn', 'Tahoma', system-ui, -apple-system, sans-serif);
+	font-variant-numeric: tabular-nums;
+}
+
+.notan-fe-shell {
+	max-width: 1180px;
+	margin: 24px auto;
+	padding: 0 16px;
+}
+
+.notan-fe-card {
+	background: #ffffff;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 12px;
+	padding: 20px;
+	margin-bottom: 18px;
+}
+
+.notan-fe-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 18px;
+}
+
+.notan-fe-head h2 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	color: var(--nt-ink-900);
+}
+
+.notan-fe-meta {
+	font-size: 13px;
+	color: var(--nt-ink-600);
+}
+
+.notan-fe-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 16px;
+}
+
+.notan-fe-kpi-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 12px;
+	margin-bottom: 20px;
+}
+
+.notan-fe-kpi {
+	background: var(--nt-mist-100);
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 10px;
+	padding: 14px;
+}
+
+.notan-fe-kpi span {
+	display: block;
+	font-size: 12px;
+	color: var(--nt-ink-600);
+	margin-bottom: 6px;
+}
+
+.notan-fe-kpi strong {
+	font-size: 22px;
+	color: var(--nt-brand-700);
+}
+
+.notan-fe-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	border-bottom: 1px solid var(--nt-mist-200);
+	padding-bottom: 12px;
+	margin-bottom: 18px;
+}
+
+.notan-fe-tab {
+	background: transparent;
+	border: 1px solid var(--nt-mist-200);
+	color: var(--nt-ink-600);
+	border-radius: 8px;
+	padding: 8px 14px;
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.notan-fe-tab.is-active {
+	background: var(--nt-brand-700);
+	border-color: var(--nt-brand-700);
+	color: #ffffff;
+}
+
+.notan-fe-pane {
+	display: none;
+}
+
+.notan-fe-pane.is-active {
+	display: block;
+}
+
+.notan-fe-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 9px 16px;
+	border-radius: 8px;
+	border: 1px solid var(--nt-brand-700);
+	background: var(--nt-brand-700);
+	color: #ffffff;
+	font-weight: 600;
+	font-size: 13px;
+	cursor: pointer;
+	text-decoration: none;
+}
+
+.notan-fe-btn:hover {
+	background: var(--nt-brand-800);
+	color: #ffffff;
+}
+
+.notan-fe-btn--ghost {
+	background: #ffffff;
+	color: var(--nt-brand-700);
+}
+
+.notan-fe-btn--ghost:hover {
+	background: var(--nt-mist-100);
+	color: var(--nt-brand-800);
+}
+
+.notan-fe-form {
+	display: grid;
+	gap: 12px;
+}
+
+.notan-fe-form label {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.notan-fe-form input,
+.notan-fe-form select,
+.notan-fe-form textarea {
+	width: 100%;
+	padding: 9px 11px;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 8px;
+	font-size: 14px;
+	box-sizing: border-box;
+}
+
+.notan-fe-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.notan-fe-table th,
+.notan-fe-table td {
+	text-align: right;
+	padding: 10px 8px;
+	border-bottom: 1px solid var(--nt-mist-200);
+}
+
+.notan-fe-alert {
+	padding: 12px 14px;
+	border-radius: 8px;
+	margin: 10px 0;
+	font-size: 13px;
+}
+
+.notan-fe-alert--success {
+	background: #F0FDF4;
+	border: 1px solid #BBF7D0;
+	color: #166534;
+}
+
+.notan-fe-alert--error {
+	background: #FEF2F2;
+	border: 1px solid #FECACA;
+	color: #991B1B;
+}
+
+.notan-fe-alert--warn {
+	background: #FFFBEB;
+	border: 1px solid #FDE68A;
+	color: #92400E;
+}
+
+.notan-fe-card--accent {
+	border-color: var(--nt-brand-700);
+	background: #F0FDF4;
+}
+
+.notan-fe-filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.notan-workout-list {
+	display: grid;
+	gap: 12px;
+	margin-top: 10px;
+}
+
+.notan-workout-item {
+	background: #ffffff;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 10px;
+	padding: 14px;
+}
+
+.notan-workout-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.notan-fe-badge {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	background: var(--nt-mist-100);
+	color: var(--nt-ink-600);
+}
+
+.notan-fe-badge.is-done {
+	background: #F0FDF4;
+	color: #166534;
+	border: 1px solid #BBF7D0;
+}
+
+.notan-chat-box {
+	max-height: 360px;
+	overflow-y: auto;
+	background: var(--nt-mist-100);
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 10px;
+	padding: 12px;
+	display: grid;
+	gap: 10px;
+}
+
+.notan-chat-msg {
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: #ffffff;
+	border: 1px solid var(--nt-mist-200);
+}
+
+.notan-chat-msg.is-mine {
+	border-color: var(--nt-brand-700);
+	background: #F0FDF4;
+}
+
+.notan-chat-msg.is-internal {
+	border-color: #F59E0B;
+	background: #FFFBEB;
+}
+
+.notan-auth-box {
+	max-width: 480px;
+	margin: 32px auto;
+}
+
+.notan-course-card {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	margin-bottom: 0;
+}
+
+.notan-progress-track {
+	width: 100%;
+	height: 8px;
+	background: var(--nt-mist-200);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.notan-progress-fill {
+	height: 100%;
+	background: var(--nt-brand-700);
+	border-radius: 999px;
+	transition: width 0.25s ease;
+}
+
+.notan-fe-filter-form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 10px;
+	align-items: end;
+}
+
+.notan-fe-filter-form input,
+.notan-fe-filter-form select {
+	width: 100%;
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 8px;
+	background: #ffffff;
+	color: var(--nt-ink-900);
+	font-size: 13px;
+	box-sizing: border-box;
+}
+
+.notan-fe-filter-form input:focus,
+.notan-fe-filter-form select:focus {
+	outline: none;
+	border-color: var(--nt-brand-700);
+}
+
+.notan-fe-compact {
+	margin: 0;
+	padding: 0;
+}
+
+.notan-dash-shell {
+	display: grid;
+	grid-template-columns: 248px minmax(0, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+
+.notan-dash-aside {
+	background: #ffffff;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 12px;
+	padding: 14px;
+	position: sticky;
+	top: 84px;
+	display: grid;
+	gap: 6px;
+}
+
+.notan-dash-nav-btn {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 12px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: #334155;
+	font-size: 13px;
+	font-weight: 600;
+	text-align: right;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.notan-dash-nav-btn:hover {
+	background: var(--nt-mist-100);
+	color: var(--nt-ink-900);
+}
+
+.notan-dash-nav-btn.is-active {
+	background: #F0FDF4;
+	border-color: #BBF7D0;
+	color: #166534;
+}
+
+.notan-dash-main {
+	min-width: 0;
+}
+
+.notan-status-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.notan-status-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: var(--nt-brand-700);
+	flex-shrink: 0;
+}
+
+.notan-empty-state {
+	padding: 28px 18px;
+	text-align: center;
+	border: 1px dashed #CBD5E1;
+	border-radius: 10px;
+	background: var(--nt-mist-100);
+	color: var(--nt-ink-600);
+	font-size: 13px;
+}
+
+.notan-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.55);
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+	z-index: 9999;
+}
+
+.notan-modal-backdrop.is-open {
+	display: flex;
+}
+
+.notan-modal-dialog {
+	width: 100%;
+	max-width: 520px;
+	background: #ffffff;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 14px;
+	padding: 22px;
+	box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.25);
+}
+
+.notan-fe-detail-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+
+.notan-fe-detail-aside {
+	position: sticky;
+	top: 84px;
+}
+
+.notan-fe-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+}
+
+.notan-fe-form-row-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	align-items: end;
+}
+
+.notan-course-cover {
+	width: 100%;
+	height: 156px;
+	object-fit: cover;
+	border-radius: 8px;
+	margin-bottom: 12px;
+	background: #0F172A;
+}
+
+.notan-course-thumb {
+	width: 92px;
+	height: 92px;
+	object-fit: cover;
+	border-radius: 10px;
+	border: 1px solid var(--nt-mist-200);
+	background: #0F172A;
+	color: #86EFAC;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 800;
+	font-size: 13px;
+	flex-shrink: 0;
+}
+
+.notan-status-text.is-success { color: #15803D; }
+.notan-status-text.is-success .notan-status-dot { background: #16A34A; }
+.notan-status-text.is-danger { color: #B91C1C; }
+.notan-status-text.is-danger .notan-status-dot { background: #DC2626; }
+.notan-status-text.is-warn { color: #B45309; }
+.notan-status-text.is-warn .notan-status-dot { background: #D97706; }
+
+.notan-syllabus-acc {
+	background: var(--nt-mist-100);
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 10px;
+	margin-bottom: 12px;
+	overflow: hidden;
+}
+
+.notan-syllabus-acc > summary {
+	list-style: none;
+	cursor: pointer;
+	padding: 13px 16px;
+	font-weight: 700;
+	color: var(--nt-ink-900);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.notan-syllabus-acc > summary::-webkit-details-marker {
+	display: none;
+}
+
+.notan-syllabus-acc-body {
+	padding: 0 16px 14px;
+}
+
+.notan-auth-tabs {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	padding: 4px;
+	background: #F1F5F9;
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 10px;
+	margin-bottom: 14px;
+}
+
+.notan-auth-tab {
+	border: none;
+	border-radius: 7px;
+	padding: 8px 10px;
+	font-size: 13px;
+	font-weight: 600;
+	background: transparent;
+	color: var(--nt-ink-600);
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.notan-auth-tab.is-active {
+	background: #ffffff;
+	color: var(--nt-ink-900);
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.notan-btn-danger-outline {
+	background: #ffffff;
+	color: #B91C1C;
+	border: 1px solid #FECACA;
+}
+
+.notan-btn-danger-outline:hover {
+	background: #FEF2F2;
+	color: #991B1B;
+}
+
+.notan-dash-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 16px;
+	margin-bottom: 18px;
+	border-bottom: 1px solid var(--nt-mist-200);
+}
+
+.notan-dash-aside-head {
+	padding: 8px 10px 10px;
+	margin-bottom: 6px;
+	border-bottom: 1px solid var(--nt-mist-200);
+}
+
+.notan-dash-nav-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--nt-mist-100);
+	color: var(--nt-ink-600);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.notan-dash-nav-btn.is-active .notan-dash-nav-badge {
+	background: #16A34A;
+	color: #ffffff;
+}
+
+.notan-fe-split-7-5 {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	gap: 16px;
+	align-items: start;
+}
+
+.notan-fe-grid-3 {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.notan-seg-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 4px;
+	background: var(--nt-mist-100);
+	border: 1px solid var(--nt-mist-200);
+	border-radius: 8px;
+}
+
+.notan-seg-btn {
+	border: none;
+	border-radius: 6px;
+	padding: 6px 12px;
+	font-size: 12px;
+	font-weight: 600;
+	background: transparent;
+	color: var(--nt-ink-600);
+	cursor: pointer;
+}
+
+.notan-seg-btn.is-active {
+	background: #ffffff;
+	color: var(--nt-ink-900);
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.notan-media-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding-top: 8px;
+	margin-top: 8px;
+	border-top: 1px solid var(--nt-mist-200);
+}
+
+.notan-media-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 10px;
+	border-radius: 6px;
+	background: var(--nt-mist-100);
+	border: 1px solid var(--nt-mist-200);
+	color: #1E293B;
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.notan-media-pill:hover {
+	border-color: #16A34A;
+	color: #15803D;
+}
+
+.notan-msg-shell {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+}
+
+.notan-msg-list {
+	display: grid;
+	gap: 6px;
+	max-height: 440px;
+	overflow-y: auto;
+}
+
+.notan-msg-thread-btn {
+	width: 100%;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--nt-mist-200);
+	background: #ffffff;
+	color: #334155;
+	font-size: 13px;
+	font-weight: 600;
+	text-align: right;
+	cursor: pointer;
+}
+
+.notan-msg-thread-btn.is-active {
+	background: #F0FDF4;
+	border-color: #BBF7D0;
+	color: #166534;
+}
+
+.notan-att-pill {
+	padding: 5px 10px;
+	border-radius: 6px;
+	border: 1px solid #CBD5E1;
+	background: #ffffff;
+	color: #334155;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.notan-att-pill.is-active[data-status="present"] {
+	background: #16A34A;
+	border-color: #16A34A;
+	color: #ffffff;
+}
+
+.notan-att-pill.is-active[data-status="late"] {
+	background: #D97706;
+	border-color: #D97706;
+	color: #ffffff;
+}
+
+.notan-att-pill.is-active[data-status="absent"] {
+	background: #DC2626;
+	border-color: #DC2626;
+	color: #ffffff;
+}
+
+@media (max-width: 900px) {
+	.notan-fe-split-7-5,
+	.notan-fe-grid-3,
+	.notan-msg-shell {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 900px) {
+	.notan-fe-detail-grid {
+		grid-template-columns: 1fr;
+	}
+	.notan-fe-detail-aside {
+		position: static;
+	}
+}
+
+@media (max-width: 640px) {
+	.notan-fe-form-row-2 {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 960px) {
+	.notan-dash-shell {
+		grid-template-columns: 1fr;
+	}
+	.notan-dash-aside {
+		position: static;
+		grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.notan-fe-tabs {
+		gap: 6px;
+	}
+	.notan-fe-tab {
+		padding: 7px 10px;
+		font-size: 12px;
+	}
+}

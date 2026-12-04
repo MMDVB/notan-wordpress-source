@@ -53,9 +53,11 @@ class EcosystemEnhancementsTest extends TestCase {
 		$notan_test_store['actions']          = array();
 		$notan_test_store['current_user_id']  = 0;
 		$notan_test_store['is_admin']         = false;
-		$notan_test_store['dbdelta_calls']    = 0;
-		$notan_test_store['dbdelta_callback'] = null;
-		$wpdb->existing_tables                = array();
+		$notan_test_store['dbdelta_calls']           = 0;
+		$notan_test_store['dbdelta_callback']        = null;
+		$notan_test_store['media_sideload_callback'] = null;
+		$notan_test_store['attachment_urls']         = array();
+		$wpdb->existing_tables                       = array();
 		$wpdb->reset_spy();
 		$wpdb->query_var_handler = null;
 		$wpdb->query_row_handler = null;
@@ -66,10 +68,12 @@ class EcosystemEnhancementsTest extends TestCase {
 
 	protected function tearDown(): void {
 		global $wpdb, $notan_test_store;
-		$notan_test_store['current_user_id']  = 0;
-		$notan_test_store['dbdelta_callback'] = null;
-		$wpdb->query_var_handler              = null;
-		$wpdb->query_row_handler              = null;
+		$notan_test_store['current_user_id']         = 0;
+		$notan_test_store['dbdelta_callback']        = null;
+		$notan_test_store['media_sideload_callback'] = null;
+		$notan_test_store['attachment_urls']         = array();
+		$wpdb->query_var_handler                     = null;
+		$wpdb->query_row_handler                     = null;
 		$wpdb->reset_spy();
 	}
 
@@ -607,5 +611,228 @@ class EcosystemEnhancementsTest extends TestCase {
 		$this->assertInstanceOf( WP_Error::class, $unconfirmed );
 		$this->assertSame( 'schema_confirmation_required', $unconfirmed->get_error_code() );
 		$this->assertSame( 0, $notan_test_store['dbdelta_calls'] );
+	}
+
+	public function test_upload_media_failures_return_explicit_errors_without_zero_attachment_fallback() {
+		global $wpdb, $notan_test_store;
+		$this->make_user( 50, RoleManager::ROLE_COACH );
+		$this->make_user( 201, RoleManager::ROLE_ATHLETE );
+
+		$wpdb->existing_tables = array( 'wp_notan_athletes', 'wp_notan_athlete_assignments', 'wp_notan_weekly_reports' );
+		BaseRepository::flush_table_cache();
+		( new PermissionService() )->flush_cache();
+
+		$wpdb->query_var_handler = static function ( $sql ) {
+			if ( false !== strpos( (string) $sql, 'user_id = 201 AND coach_user_id = 50' ) ) {
+				return 1;
+			}
+			return 0;
+		};
+		$wpdb->query_row_handler = static function ( $sql ) {
+			if ( false !== strpos( (string) $sql, 'wp_notan_athlete_assignments' ) ) {
+				return (object) array(
+					'id'            => 10,
+					'user_id'       => 201,
+					'coach_user_id' => 50,
+					'plan_id'       => 1,
+					'training_type' => 'online',
+					'status'        => 'active',
+				);
+			}
+			return null;
+		};
+
+		$perms     = new PermissionService();
+		$audit     = new AuditLogger();
+		$exercises = new ExerciseLibraryService( new ExerciseRepository(), $perms, $audit );
+		$messaging = new MessagingService( new MessageRepository(), $perms, $audit );
+		$programs  = new TrainingProgramService( new TrainingProgramRepository(), $perms, $audit );
+
+		// 1. PHP upload errors (e.g., UPLOAD_ERR_INI_SIZE with empty name) must not be silently ignored.
+		$ini_err_file = array(
+			'name'     => '',
+			'tmp_name' => '',
+			'size'     => 0,
+			'error'    => UPLOAD_ERR_INI_SIZE,
+		);
+		$this->assertTrue( UploadGuard::has_upload_payload( $ini_err_file ) );
+
+		wp_set_current_user( 50 );
+		$ex_ini = $exercises->save_exercise( array( 'title' => 'حرکت با خطای آپلود' ), $ini_err_file );
+		$this->assertInstanceOf( WP_Error::class, $ex_ini );
+		$this->assertSame( 'upload_error', $ex_ini->get_error_code() );
+
+		$msg_ini = $messaging->send_message(
+			array(
+				'athlete_user_id' => 201,
+				'coach_user_id'   => 50,
+				'body'            => 'پیام دارای پیوست خراب',
+			),
+			$ini_err_file
+		);
+		$this->assertInstanceOf( WP_Error::class, $msg_ini );
+		$this->assertSame( 'upload_error', $msg_ini->get_error_code() );
+
+		wp_set_current_user( 201 );
+		$rep_ini = $programs->submit_weekly_report(
+			array(
+				'assignment_id' => 10,
+				'week_id'       => 1,
+			),
+			$ini_err_file
+		);
+		$this->assertInstanceOf( WP_Error::class, $rep_ini );
+		$this->assertSame( 'upload_error', $rep_ini->get_error_code() );
+
+		// 2. Valid local temp file where WP sideload fails with WP_Error or returns 0 -> explicit error & zero persisted rows.
+		$tmp = tempnam( sys_get_temp_dir(), 'notan_fail_' );
+		file_put_contents( $tmp, 'GIF89a' );
+		$valid_file = array(
+			'name'     => 'demo.gif',
+			'tmp_name' => $tmp,
+			'size'     => 2048,
+			'error'    => UPLOAD_ERR_OK,
+		);
+
+		$notan_test_store['media_sideload_callback'] = static function () {
+			return new WP_Error( 'sideload_disk_full', 'Storage write failed' );
+		};
+
+		wp_set_current_user( 50 );
+		$ex_err = $exercises->save_exercise( array( 'title' => 'اسکات' ), $valid_file );
+		$this->assertInstanceOf( WP_Error::class, $ex_err );
+		$this->assertSame( 'sideload_disk_full', $ex_err->get_error_code() );
+
+		// Sideload returning 0 must be converted to explicit upload_failed WP_Error (never attachment_id = 0).
+		$notan_test_store['media_sideload_callback'] = static function () {
+			return 0;
+		};
+		$msg_zero = $messaging->send_message(
+			array(
+				'athlete_user_id' => 201,
+				'coach_user_id'   => 50,
+				'body'            => 'پیوست بدون شناسه',
+			),
+			$valid_file
+		);
+		$this->assertInstanceOf( WP_Error::class, $msg_zero );
+		$this->assertSame( 'upload_failed', $msg_zero->get_error_code() );
+		$this->assertSame( 500, $msg_zero->get_error_data()['status'] ?? 0 );
+
+		wp_set_current_user( 201 );
+		$rep_zero = $programs->submit_weekly_report(
+			array(
+				'assignment_id' => 10,
+				'week_id'       => 1,
+			),
+			$valid_file
+		);
+		$this->assertInstanceOf( WP_Error::class, $rep_zero );
+		$this->assertSame( 'upload_failed', $rep_zero->get_error_code() );
+
+		$this->assertEmpty( get_option( ExerciseRepository::FALLBACK_OPTION, array() ) );
+		$this->assertEmpty( get_option( MessageRepository::FALLBACK_OPTION, array() ) );
+		$this->assertEmpty( $wpdb->inserts );
+
+		@unlink( $tmp );
+	}
+
+	public function test_upload_media_persists_attachment_ids_across_exercise_messaging_and_weekly_report() {
+		global $wpdb, $notan_test_store;
+		$this->make_user( 50, RoleManager::ROLE_COACH );
+		$this->make_user( 201, RoleManager::ROLE_ATHLETE );
+
+		$wpdb->existing_tables = array( 'wp_notan_athletes', 'wp_notan_athlete_assignments', 'wp_notan_weekly_reports' );
+		BaseRepository::flush_table_cache();
+		( new PermissionService() )->flush_cache();
+
+		$wpdb->query_var_handler = static function ( $sql ) {
+			if ( false !== strpos( (string) $sql, 'user_id = 201 AND coach_user_id = 50' ) ) {
+				return 1;
+			}
+			return 0;
+		};
+		$wpdb->query_row_handler = static function ( $sql ) {
+			if ( false !== strpos( (string) $sql, 'wp_notan_athlete_assignments' ) ) {
+				return (object) array(
+					'id'            => 10,
+					'user_id'       => 201,
+					'coach_user_id' => 50,
+					'plan_id'       => 1,
+					'training_type' => 'online',
+					'status'        => 'active',
+				);
+			}
+			return null;
+		};
+
+		$captured_overrides                            = array();
+		$notan_test_store['media_sideload_callback']   = static function ( $file_array, $post_id, $desc, $post_data, $overrides ) use ( &$captured_overrides ) {
+			$captured_overrides[] = $overrides;
+			return 701;
+		};
+		$notan_test_store['attachment_urls'][701]      = 'https://example.test/wp-content/uploads/2026/demo.gif';
+
+		$tmp = tempnam( sys_get_temp_dir(), 'notan_ok_' );
+		file_put_contents( $tmp, 'GIF89a' );
+		$valid_file = array(
+			'name'     => 'demo.gif',
+			'tmp_name' => $tmp,
+			'size'     => 2048,
+			'error'    => UPLOAD_ERR_OK,
+		);
+
+		$perms     = new PermissionService();
+		$audit     = new AuditLogger();
+		$exercises = new ExerciseLibraryService( new ExerciseRepository(), $perms, $audit );
+		$messaging = new MessagingService( new MessageRepository(), $perms, $audit );
+		$programs  = new TrainingProgramService( new TrainingProgramRepository(), $perms, $audit );
+
+		wp_set_current_user( 50 );
+		$ex_ok = $exercises->save_exercise(
+			array(
+				'title'           => 'اسکات دمبل با گیف آموزشی',
+				'discipline_code' => 'bodybuilding',
+				'category'        => 'strength',
+			),
+			$valid_file
+		);
+		$this->assertIsArray( $ex_ok );
+		$this->assertSame( 'https://example.test/wp-content/uploads/2026/demo.gif', $ex_ok['image_url'] );
+		$this->assertSame( 701, $ex_ok['media'][0]['attachment_id'] ?? 0 );
+
+		$msg_ok = $messaging->send_message(
+			array(
+				'athlete_user_id' => 201,
+				'coach_user_id'   => 50,
+				'body'            => 'نمونه فرم حرکت',
+			),
+			$valid_file
+		);
+		$this->assertIsArray( $msg_ok );
+		$this->assertSame( 701, $msg_ok['attachment_id'] );
+		$this->assertSame( 'https://example.test/wp-content/uploads/2026/demo.gif', $msg_ok['attachment_meta']['url'] ?? '' );
+
+		wp_set_current_user( 201 );
+		$rep_ok = $programs->submit_weekly_report(
+			array(
+				'assignment_id' => 10,
+				'week_id'       => 1,
+				'feeling'       => 'عالی',
+			),
+			$valid_file
+		);
+		$this->assertIsArray( $rep_ok );
+		$this->assertSame( 701, $rep_ok['attachment_id'] );
+		$this->assertCount( 1, $wpdb->inserts );
+		$this->assertSame( 701, $wpdb->inserts[0]['data']['attachment_id'] ?? 0 );
+
+		$this->assertCount( 3, $captured_overrides );
+		foreach ( $captured_overrides as $ov ) {
+			$this->assertFalse( $ov['test_form'] ?? true );
+			$this->assertIsArray( $ov['mimes'] ?? null );
+		}
+
+		@unlink( $tmp );
 	}
 }

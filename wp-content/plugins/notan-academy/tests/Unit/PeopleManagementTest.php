@@ -21,8 +21,11 @@ use PHPUnit\Framework\TestCase;
 
 class PeopleManagementTest extends TestCase {
 
+	private $prev_remote_addr = null;
+
 	protected function setUp(): void {
 		global $wpdb, $notan_test_store;
+		$this->prev_remote_addr              = isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : null;
 		RoleManager::register_roles_and_caps();
 		$notan_test_store['users']           = array();
 		$notan_test_store['user_meta']       = array();
@@ -32,6 +35,14 @@ class PeopleManagementTest extends TestCase {
 		$wpdb->existing_tables               = array();
 		$wpdb->reset_spy();
 		( new PermissionService() )->flush_cache();
+	}
+
+	protected function tearDown(): void {
+		if ( null === $this->prev_remote_addr ) {
+			unset( $_SERVER['REMOTE_ADDR'] );
+		} else {
+			$_SERVER['REMOTE_ADDR'] = $this->prev_remote_addr;
+		}
 	}
 
 	private function make_user( $id, $role_slug ) {
@@ -162,6 +173,200 @@ class PeopleManagementTest extends TestCase {
 		$hp = json_decode( (string) ( $notan_test_store['user_meta'][ $uid ]['_notan_health_profile'] ?? '{}' ), true );
 		$this->assertTrue( ! empty( $hp['has_injury_flag'] ) );
 		$this->assertSame( 'کشیدگی زانو', $hp['injuries'] ?? '' );
+	}
+
+	public function test_auth_service_enforces_lockouts_for_registration_login_and_password_reset() {
+		global $notan_test_store;
+
+		$perms = new PermissionService();
+		$audit = new AuditLogger();
+		$auth  = new AuthService(
+			new AthleteService( new AthleteRepository(), $perms, $audit ),
+			new RateLimiter(),
+			$audit
+		);
+
+		$user               = $this->make_user( 88, RoleManager::ROLE_ATHLETE );
+		$user->user_login   = 'athlete_rl';
+		$user->user_email   = 'athlete.rl@example.test';
+		$user->user_pass    = 'StrongPass123!';
+		$user->display_name = 'ورزشکار تست';
+
+		// 1. Registration rate limit (6 hits per IP).
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.10';
+		for ( $i = 0; $i < 6; $i++ ) {
+			$attempt = $auth->register_athlete(
+				array(
+					'full_name' => 'تست',
+					'email'     => 'bad',
+					'mobile'    => '123',
+					'password'  => '123',
+				)
+			);
+			$this->assertInstanceOf( WP_Error::class, $attempt );
+			$this->assertNotSame( 'notan_rate_limited', $attempt->get_error_code() );
+		}
+		$reg_locked = $auth->register_athlete(
+			array(
+				'first_name' => 'امین',
+				'last_name'  => 'احمدی',
+				'email'      => 'amin.rl@example.test',
+				'mobile'     => '09127770011',
+				'password'   => 'StrongPass123!',
+			)
+		);
+		$this->assertInstanceOf( WP_Error::class, $reg_locked );
+		$this->assertSame( 'notan_rate_limited', $reg_locked->get_error_code() );
+		$this->assertSame( 429, $reg_locked->get_error_data()['status'] ?? 0 );
+
+		// Separate IP remains unaffected.
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.11';
+		$reg_ok = $auth->register_athlete(
+			array(
+				'first_name' => 'امین',
+				'last_name'  => 'احمدی',
+				'email'      => 'amin.rl@example.test',
+				'mobile'     => '09127770011',
+				'password'   => 'StrongPass123!',
+			)
+		);
+		$this->assertIsArray( $reg_ok );
+
+		// 2. Login rate limit: resets account bucket on valid login, blocks on 9th failure across IPs.
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.20';
+		for ( $i = 0; $i < 5; $i++ ) {
+			$fail = $auth->login( 'Athlete.RL@Example.test', 'WrongPass' );
+			$this->assertInstanceOf( WP_Error::class, $fail );
+			$this->assertSame( 'invalid_credentials', $fail->get_error_code() );
+		}
+		$ok_login = $auth->login( 'athlete.rl@example.test', 'StrongPass123!' );
+		$this->assertInstanceOf( WP_User::class, $ok_login );
+
+		// After reset, 8 failed attempts across rotating IPs are allowed before 9th triggers account lockout.
+		for ( $i = 0; $i < 8; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 30 + $i );
+			$fail = $auth->login( 0 === $i % 2 ? 'Athlete.RL@Example.test' : 'athlete.rl@example.test', 'WrongPass' );
+			$this->assertInstanceOf( WP_Error::class, $fail );
+			$this->assertSame( 'invalid_credentials', $fail->get_error_code() );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.39';
+		$acct_locked = $auth->login( 'athlete.rl@example.test', 'StrongPass123!' );
+		$this->assertInstanceOf( WP_Error::class, $acct_locked );
+		$this->assertSame( 'notan_rate_limited', $acct_locked->get_error_code() );
+		$this->assertSame( 429, $acct_locked->get_error_data()['status'] ?? 0 );
+
+		// Single IP brute-force across distinct accounts locks out on 9th hit.
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.40';
+		for ( $i = 0; $i < 8; $i++ ) {
+			$fail = $auth->login( 'unknown_' . $i . '@example.test', 'WrongPass' );
+			$this->assertInstanceOf( WP_Error::class, $fail );
+			$this->assertSame( 'invalid_credentials', $fail->get_error_code() );
+		}
+		$ip_locked = $auth->login( 'unknown_99@example.test', 'WrongPass' );
+		$this->assertInstanceOf( WP_Error::class, $ip_locked );
+		$this->assertSame( 'notan_rate_limited', $ip_locked->get_error_code() );
+		$this->assertSame( 429, $ip_locked->get_error_data()['status'] ?? 0 );
+
+		// 3. Password reset request rate limit (4 hits per normalized target across IPs).
+		for ( $i = 0; $i < 4; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 50 + $i );
+			$req = $auth->request_password_reset( 0 === $i % 2 ? 'Athlete.RL@Example.test' : 'athlete.rl@example.test' );
+			$this->assertTrue( $req );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.59';
+		$reset_req_locked = $auth->request_password_reset( 'athlete.rl@example.test' );
+		$this->assertInstanceOf( WP_Error::class, $reset_req_locked );
+		$this->assertSame( 'notan_rate_limited', $reset_req_locked->get_error_code() );
+		$this->assertSame( 429, $reset_req_locked->get_error_data()['status'] ?? 0 );
+
+		// 4. Password reset completion rate limit (5 hits per normalized target across IPs).
+		for ( $i = 0; $i < 5; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 60 + $i );
+			$comp = $auth->complete_password_reset( 'Athlete_RL', 'bad-token-' . $i, 'StrongNewPass123!' );
+			$this->assertInstanceOf( WP_Error::class, $comp );
+			$this->assertNotSame( 'notan_rate_limited', $comp->get_error_code() );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.69';
+		$reset_comp_locked = $auth->complete_password_reset( 'athlete_rl', 'bad-token-final', 'StrongNewPass123!' );
+		$this->assertInstanceOf( WP_Error::class, $reset_comp_locked );
+		$this->assertSame( 'notan_rate_limited', $reset_comp_locked->get_error_code() );
+		$this->assertSame( 429, $reset_comp_locked->get_error_data()['status'] ?? 0 );
+	}
+
+	public function test_auth_service_enforces_lockouts_for_mobile_and_login_otp_flows() {
+		global $notan_test_store;
+
+		$notan_test_store['options'][ Notan_Academy_SMS_Manager::OPTION_SETTINGS ] = array(
+			'otp_enabled' => true,
+		);
+
+		$perms = new PermissionService();
+		$audit = new AuditLogger();
+		$sms   = new Notan_Academy_SMS_Manager();
+		$auth  = new AuthService(
+			new AthleteService( new AthleteRepository(), $perms, $audit ),
+			new RateLimiter(),
+			$audit,
+			$sms
+		);
+
+		$user               = $this->make_user( 99, RoleManager::ROLE_ATHLETE );
+		$user->user_login   = 'athlete_otp_rl';
+		$user->display_name = 'ورزشکار پیامکی';
+		update_user_meta( 99, 'billing_phone', '09125556677' );
+
+		// 5. Login OTP send rate limit across phone formatting variants & rotating IPs (max 3).
+		$variants = array( '09125556677', '۰۹۱۲۵۵۵۶۶۷۷', '+989125556677' );
+		foreach ( $variants as $idx => $variant ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 70 + $idx );
+			$sent = $auth->send_login_otp( $variant );
+			$this->assertIsArray( $sent );
+			$this->assertTrue( $sent['sent'] );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.79';
+		$otp_send_locked = $auth->send_login_otp( '989125556677' );
+		$this->assertInstanceOf( WP_Error::class, $otp_send_locked );
+		$this->assertSame( 'notan_rate_limited', $otp_send_locked->get_error_code() );
+		$this->assertSame( 429, $otp_send_locked->get_error_data()['status'] ?? 0 );
+
+		// Unknown numbers also share normalized rate limits to prevent enumeration (max 3).
+		foreach ( array( '09128889900', '۰۹۱۲۸۸۸۹۹۰۰', '+989128889900' ) as $idx => $variant ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 80 + $idx );
+			$miss = $auth->send_login_otp( $variant );
+			$this->assertInstanceOf( WP_Error::class, $miss );
+			$this->assertSame( 'mobile_not_found', $miss->get_error_code() );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.89';
+		$enum_locked = $auth->send_login_otp( '09128889900' );
+		$this->assertInstanceOf( WP_Error::class, $enum_locked );
+		$this->assertSame( 'notan_rate_limited', $enum_locked->get_error_code() );
+		$this->assertSame( 429, $enum_locked->get_error_data()['status'] ?? 0 );
+
+		// 6. Login OTP verify rate limit: valid code resets bucket; 7th failure locks with 429.
+		set_transient( 'notan_otp_99', wp_hash( '135790' ), 300 );
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.90';
+		for ( $i = 0; $i < 3; $i++ ) {
+			$bad_otp = $auth->verify_login_otp( $variants[ $i ], '000000' );
+			$this->assertInstanceOf( WP_Error::class, $bad_otp );
+			$this->assertSame( 'invalid_otp', $bad_otp->get_error_code() );
+		}
+		$ok_otp = $auth->verify_login_otp( '۰۹۱۲۵۵۵۶۶۷۷', '135790' );
+		$this->assertIsArray( $ok_otp );
+		$this->assertTrue( $ok_otp['verified'] );
+
+		// After reset, 6 wrong attempts across formatting variants/IPs return invalid_otp, 7th locks out.
+		set_transient( 'notan_otp_99', wp_hash( '246810' ), 300 );
+		for ( $i = 0; $i < 6; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 100 + $i );
+			$bad_otp = $auth->verify_login_otp( $variants[ $i % 3 ], '999999' );
+			$this->assertInstanceOf( WP_Error::class, $bad_otp );
+			$this->assertSame( 'invalid_otp', $bad_otp->get_error_code() );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.109';
+		$otp_verify_locked = $auth->verify_login_otp( '09125556677', '246810' );
+		$this->assertInstanceOf( WP_Error::class, $otp_verify_locked );
+		$this->assertSame( 'notan_rate_limited', $otp_verify_locked->get_error_code() );
+		$this->assertSame( 429, $otp_verify_locked->get_error_data()['status'] ?? 0 );
 	}
 
 	public function test_sport_creation_requires_academy_manage_permission() {

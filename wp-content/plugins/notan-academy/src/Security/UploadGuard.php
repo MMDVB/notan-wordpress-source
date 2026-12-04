@@ -143,4 +143,129 @@ class UploadGuard {
 			'size' => $size,
 		);
 	}
+
+	/**
+	 * Determine whether a `$_FILES`-style payload represents an attempted file upload.
+	 *
+	 * @param mixed $file Candidate file payload.
+	 * @return bool
+	 */
+	public static function has_upload_payload( $file ) {
+		if ( ! is_array( $file ) ) {
+			return false;
+		}
+		$name  = isset( $file['name'] ) ? (string) $file['name'] : '';
+		$error = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+		if ( '' !== $name ) {
+			return true;
+		}
+		return ( UPLOAD_ERR_OK !== $error && UPLOAD_ERR_NO_FILE !== $error );
+	}
+
+	/**
+	 * Safely load WordPress admin file, image, and media handlers in REST/AJAX contexts.
+	 *
+	 * @return void
+	 */
+	public static function ensure_wp_media_loaded() {
+		if ( ! defined( 'ABSPATH' ) ) {
+			return;
+		}
+		$includes_dir = rtrim( ABSPATH, '/\\' ) . '/wp-admin/includes/';
+		if ( ! function_exists( 'wp_handle_upload' ) && file_exists( $includes_dir . 'file.php' ) ) {
+			require_once $includes_dir . 'file.php';
+		}
+		if ( ! function_exists( 'wp_read_image_metadata' ) && file_exists( $includes_dir . 'image.php' ) ) {
+			require_once $includes_dir . 'image.php';
+		}
+		if ( ( ! function_exists( 'media_handle_upload' ) || ! function_exists( 'media_handle_sideload' ) ) && file_exists( $includes_dir . 'media.php' ) ) {
+			require_once $includes_dir . 'media.php';
+		}
+	}
+
+	/**
+	 * Validate and persist an uploaded or sideloaded file to the WordPress Media Library.
+	 *
+	 * Uses `media_handle_upload()` for HTTP POST uploads (`is_uploaded_file`) and normalized
+	 * `media_handle_sideload()` for local/sideload files, returning an explicit `WP_Error` if
+	 * WordPress media handlers are unavailable or fail instead of silently leaving `attachment_id = 0`.
+	 *
+	 * @param array<string, mixed>       $file          Single `$_FILES`-style array.
+	 * @param int                        $max_bytes     Maximum allowed size in bytes.
+	 * @param array<string, string>|null $allowed_mimes Optional custom extension => MIME allowlist.
+	 * @param int                        $post_id       Optional parent post ID.
+	 * @return array{attachment_id: int, url: string, name: string, ext: string, type: string, size: int}|WP_Error
+	 */
+	public static function upload_media( array $file, $max_bytes = self::DEFAULT_MAX_BYTES, $allowed_mimes = null, $post_id = 0 ) {
+		$valid = self::validate_file_array( $file, $max_bytes, $allowed_mimes );
+		if ( is_wp_error( $valid ) ) {
+			return $valid;
+		}
+
+		self::ensure_wp_media_loaded();
+
+		$mimes     = is_array( $allowed_mimes ) ? $allowed_mimes : self::ALLOWED_MIMES;
+		$tmp_name  = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
+		$post_id   = absint( $post_id );
+		$overrides = array(
+			'test_form' => false,
+			'mimes'     => $mimes,
+		);
+
+		$att_id = null;
+		if ( '' !== $tmp_name && is_uploaded_file( $tmp_name ) && function_exists( 'media_handle_upload' ) ) {
+			$temp_key            = 'notan_upload_' . str_replace( '.', '_', uniqid( '', true ) );
+			$_FILES[ $temp_key ] = array(
+				'name'     => $valid['name'],
+				'type'     => $valid['type'],
+				'tmp_name' => $tmp_name,
+				'error'    => UPLOAD_ERR_OK,
+				'size'     => $valid['size'],
+			);
+			try {
+				$att_id = media_handle_upload( $temp_key, $post_id, array(), $overrides );
+			} finally {
+				unset( $_FILES[ $temp_key ] );
+			}
+		} elseif ( function_exists( 'media_handle_sideload' ) ) {
+			$sideload_file = array(
+				'name'     => $valid['name'],
+				'type'     => $valid['type'],
+				'tmp_name' => $tmp_name,
+				'error'    => UPLOAD_ERR_OK,
+				'size'     => $valid['size'],
+			);
+			$att_id = media_handle_sideload( $sideload_file, $post_id, null, array(), $overrides );
+		} else {
+			return new WP_Error(
+				'upload_handler_unavailable',
+				__( 'سرویس ذخیره‌سازی فایل در کتابخانه رسانه وردپرس در دسترس نیست.', 'notan-academy' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		if ( is_wp_error( $att_id ) ) {
+			return $att_id;
+		}
+
+		$attachment_id = (int) $att_id;
+		if ( $attachment_id <= 0 ) {
+			return new WP_Error(
+				'upload_failed',
+				__( 'ذخیره‌سازی فایل پیوست در کتابخانه رسانه ناموفق بود.', 'notan-academy' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		$url = function_exists( 'wp_get_attachment_url' ) ? (string) wp_get_attachment_url( $attachment_id ) : '';
+
+		return array(
+			'attachment_id' => $attachment_id,
+			'url'           => $url,
+			'name'          => $valid['name'],
+			'ext'           => $valid['ext'],
+			'type'          => $valid['type'],
+			'size'          => $valid['size'],
+		);
+	}
 }

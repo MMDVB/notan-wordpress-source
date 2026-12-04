@@ -2,9 +2,6 @@
 /**
  * Template Name: پنل کاربری نوتان (Athlete & Coach Dashboard)
  *
- * لایه نمایشی خالص برای رندر پنل ورزشکار یا مربی از طریق افزونه Notan Academy.
- * در صورت غیرفعال بودن افزونه، Fallback ایمن قدیمی استفاده می‌شود.
- *
  * @package Notan
  * @since 2.0.0
  */
@@ -30,8 +27,8 @@ if ( function_exists( 'notan_academy_is_active' ) && notan_academy_is_active() )
 	get_header();
 	$show_renewal = ! empty( $_GET['notan_renewal'] ) && function_exists( 'notan_academy_render_renewal_portal' );
 	?>
-	<section class="py-10 bg-mist-50">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+	<section class="py-6 bg-mist-50">
+		<div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 			<?php
 			echo $show_renewal
 				? notan_academy_render_renewal_portal() // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

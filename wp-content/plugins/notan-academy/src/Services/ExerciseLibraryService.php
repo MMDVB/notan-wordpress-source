@@ -105,28 +105,28 @@ class ExerciseLibraryService {
 		$image_url = esc_url_raw( (string) ( $data['image_url'] ?? '' ) );
 		$media     = isset( $data['media'] ) && is_array( $data['media'] ) ? $data['media'] : array();
 
-		if ( is_array( $file ) && ! empty( $file['name'] ) ) {
-			$valid = UploadGuard::validate_file_array( $file, 20971520, UploadGuard::WORKOUT_MEDIA_MIMES );
-			if ( is_wp_error( $valid ) ) {
-				return $valid;
+		if ( UploadGuard::has_upload_payload( $file ) ) {
+			$uploaded = UploadGuard::upload_media( $file, 20971520, UploadGuard::WORKOUT_MEDIA_MIMES );
+			if ( is_wp_error( $uploaded ) ) {
+				return $uploaded;
 			}
-			if ( function_exists( 'media_handle_sideload' ) ) {
-				$att_id = media_handle_sideload( $file, 0 );
-				if ( is_wp_error( $att_id ) ) {
-					return $att_id;
-				}
-				$url = function_exists( 'wp_get_attachment_url' ) ? (string) wp_get_attachment_url( (int) $att_id ) : '';
-				if ( '' !== $url ) {
-					if ( 0 === strpos( $valid['type'], 'video/' ) ) {
-						$video_url = $url;
-					} elseif ( 0 === strpos( $valid['type'], 'audio/' ) ) {
-						$audio_url = $url;
-					} elseif ( 0 === strpos( $valid['type'], 'image/' ) ) {
-						$image_url = $url;
-					}
-					$media[] = array( 'attachment_id' => (int) $att_id, 'url' => $url, 'type' => $valid['type'], 'name' => $valid['name'] );
+			$att_id = (int) $uploaded['attachment_id'];
+			$url    = (string) $uploaded['url'];
+			if ( '' !== $url ) {
+				if ( 0 === strpos( $uploaded['type'], 'video/' ) ) {
+					$video_url = $url;
+				} elseif ( 0 === strpos( $uploaded['type'], 'audio/' ) ) {
+					$audio_url = $url;
+				} elseif ( 0 === strpos( $uploaded['type'], 'image/' ) ) {
+					$image_url = $url;
 				}
 			}
+			$media[] = array(
+				'attachment_id' => $att_id,
+				'url'           => $url,
+				'type'          => $uploaded['type'],
+				'name'          => $uploaded['name'],
+			);
 		}
 
 		$slug = ! empty( $data['slug'] ) ? sanitize_title( (string) $data['slug'] ) : sanitize_title( $title );

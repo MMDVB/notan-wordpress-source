@@ -4,7 +4,7 @@ Theme URI: https://notan.example.com
 Author: Notan Athletic Academy
 Author URI: https://notan.example.com
 Description: قالب کلاسیک و سبک وردپرس باشگاه ورزشی نوتان (NOTAN · SINCE 2026) — لایه نمایشی خالص (Pure Presentation) متصل به اکوسیستم جامع و بومی آکادمی نوتان (Notan Academy v3.0.0) و فروشگاه تجهیزات ورزشی ووکامرس.
-Version: 3.0.0
+Version: 3.1.0
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 8.0
@@ -15,55 +15,52 @@ Tags: sports, fitness, academy, woocommerce, rtl-language-support, custom-logo, 
 */
 
 /* ==========================================================================
-   ۱. متغیرهای برند نوتان (NOTAN Design Tokens)
-   تغییر هر متغیر در این بخش، کل ظاهر قالب را به صورت خودکار به‌روزرسانی می‌کند.
+   ۱. متغیرهای برند نوتان (NOTAN Emerald & Deep Forest Design Tokens)
    ========================================================================== */
 :root {
-  /* رنگ‌های اصلی برند (استاندارد یکپارچه نوتان ۶۰-۳۰-۱۰) */
-  --brand-50: #F0FDF4;
-  --brand-100: #DCFCE7;
-  --brand-200: #BBF7D0;
-  --brand-300: #86EFAC;
-  --brand-400: #4ADE80;
-  --brand-500: #22C55E;
-  --brand-600: #16A34A;
-  --brand-700: #15803D;
-  --brand-800: #166534;
-  --brand-900: #064E3B;
+  --brand-50: #E8F8F1;
+  --brand-100: #D1F2E3;
+  --brand-200: #A3E4C8;
+  --brand-300: #5EDAB4;
+  --brand-400: #19C99A;
+  --brand-500: #00A878;
+  --brand-600: #00A878;
+  --brand-700: #008F66;
+  --brand-800: #065F46;
+  --brand-900: #063F35;
 
-  /* رنگ‌های تیره و خنثی */
-  --ink-950: #090E1A;
-  --ink-900: #0F172A;
-  --ink-800: #1E293B;
-  --ink-700: #334155;
-  --ink-600: #475569;
-  --ink-500: #64748B;
+  --ink-950: #031F1C;
+  --ink-900: #052D29;
+  --ink-800: #063F35;
+  --ink-700: #152522;
+  --ink-600: #435652;
+  --ink-500: #71817C;
 
-  /* پس‌زمینه‌ها و مرزهای روشن */
-  --mist-50: #F8FAFC;
-  --mist-100: #F1F5F9;
-  --mist-200: #E2E8F0;
-  --mist-300: #CBD5E1;
-  --slate-300: #CBD5E1;
+  --mist-50: #F5F8F8;
+  --mist-100: #EDF3F1;
+  --mist-200: #E5ECE9;
+  --mist-300: #D1DDD8;
+  --slate-300: #D1DDD8;
   --white: #FFFFFF;
 
-  /* رنگ‌های وضعیت معنایی */
   --amber-50: #FFFBEB;
+  --amber-500: #F59E0B;
   --amber-600: #D97706;
   --amber-700: #B45309;
   --crimson-50: #FEF2F2;
   --crimson-600: #DC2626;
   --crimson-700: #B91C1C;
 
-  /* تایپوگرافی */
   --font-sans: 'Vazirmatn', 'Tahoma', 'Arial', system-ui, -apple-system, sans-serif;
   --font-display: 'Outfit', 'Vazirmatn', system-ui, -apple-system, sans-serif;
 
-  /* انحنا و سایه */
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
-  --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.16);
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --shadow-sm: 0 2px 8px rgba(5, 45, 41, 0.04);
+  --shadow-card: 0 6px 24px rgba(5, 45, 41, 0.06);
+  --shadow-lg: 0 18px 40px -12px rgba(5, 45, 41, 0.22);
 }
 
 /* ==========================================================================
@@ -78,20 +75,21 @@ Tags: sports, fitness, academy, woocommerce, rtl-language-support, custom-logo, 
 html {
   scroll-behavior: smooth;
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   background-color: var(--mist-50);
-  color: var(--ink-800);
+  color: var(--ink-700);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 15px;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 img,
@@ -114,32 +112,19 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-600);
+  outline: 2px solid var(--brand-500);
   outline-offset: 2px;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-.text-balance {
-  text-wrap: balance;
-}
-
-.font-display {
-  font-family: var(--font-display);
-}
-
-.font-sans {
-  font-family: var(--font-sans);
-}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.text-balance { text-wrap: balance; }
+.font-display { font-family: var(--font-display); }
+.font-sans { font-family: var(--font-sans); }
 
 /* ==========================================================================
    ۳. ساختار کانتینر و گرید (Layout, Container, Flex & Grid)
    ========================================================================== */
-.notan-site-main {
-  flex: 1 1 auto;
-}
+.notan-site-main { flex: 1 1 auto; }
 
 .max-w-7xl { max-width: 80rem; }
 .max-w-6xl { max-width: 72rem; }
@@ -172,6 +157,7 @@ textarea {
 .self-start { align-self: flex-start; }
 .justify-between { justify-content: space-between; }
 .justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
 
 .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -179,6 +165,7 @@ textarea {
 .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
+.gap-1 { gap: 0.25rem; }
 .gap-1\.5 { gap: 0.375rem; }
 .gap-2 { gap: 0.5rem; }
 .gap-2\.5 { gap: 0.625rem; }
@@ -200,6 +187,7 @@ textarea {
 .space-y-5 > * + * { margin-top: 1.25rem; }
 .space-y-6 > * + * { margin-top: 1.5rem; }
 .space-y-8 > * + * { margin-top: 2rem; }
+.space-y-10 > * + * { margin-top: 2.5rem; }
 .space-y-12 > * + * { margin-top: 3rem; }
 .space-y-14 > * + * { margin-top: 3.5rem; }
 
@@ -207,6 +195,7 @@ textarea {
    ۴. فاصله‌گذاری (Spacing & Sizing)
    ========================================================================== */
 .p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
 .p-2\.5 { padding: 0.625rem; }
 .p-3 { padding: 0.75rem; }
 .p-3\.5 { padding: 0.875rem; }
@@ -217,6 +206,7 @@ textarea {
 .p-10 { padding: 2.5rem; }
 .p-12 { padding: 3rem; }
 
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
 .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
 .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
 .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
@@ -225,6 +215,7 @@ textarea {
 .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
 .px-7 { padding-left: 1.75rem; padding-right: 1.75rem; }
 
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
 .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -250,6 +241,7 @@ textarea {
 .pb-3 { padding-bottom: 0.75rem; }
 .pb-5 { padding-bottom: 1.25rem; }
 .pb-6 { padding-bottom: 1.5rem; }
+.pb-8 { padding-bottom: 2rem; }
 .pb-10 { padding-bottom: 2.5rem; }
 .pb-12 { padding-bottom: 3rem; }
 
@@ -260,6 +252,7 @@ textarea {
 .mt-4 { margin-top: 1rem; }
 .mt-6 { margin-top: 1.5rem; }
 .mt-8 { margin-top: 2rem; }
+.mt-10 { margin-top: 2.5rem; }
 .mt-12 { margin-top: 3rem; }
 .mt-14 { margin-top: 3.5rem; }
 .mt-auto { margin-top: auto; }
@@ -275,6 +268,7 @@ textarea {
 .mb-8 { margin-bottom: 2rem; }
 .mb-9 { margin-bottom: 2.25rem; }
 .mb-10 { margin-bottom: 2.5rem; }
+.mb-12 { margin-bottom: 3rem; }
 .mb-14 { margin-bottom: 3.5rem; }
 .ml-1 { margin-left: 0.25rem; }
 .mr-7 { margin-right: 1.75rem; }
@@ -289,6 +283,7 @@ textarea {
 .h-12 { height: 3rem; }
 .h-14 { height: 3.5rem; }
 .h-16 { height: 4rem; }
+.h-48 { height: 12rem; }
 .h-56 { height: 14rem; }
 .h-72 { height: 18rem; }
 .h-full { height: 100%; }
@@ -301,9 +296,11 @@ textarea {
 .w-10 { width: 2.5rem; }
 .w-12 { width: 3rem; }
 .w-14 { width: 3.5rem; }
+.w-16 { width: 4rem; }
 
 .aspect-\[4\/3\] { aspect-ratio: 4 / 3; }
 .aspect-\[16\/9\] { aspect-ratio: 16 / 9; }
+.aspect-square { aspect-ratio: 1 / 1; }
 
 /* ==========================================================================
    ۵. جایگذاری، پس‌زمینه، رنگ و حاشیه (Positioning, Colors, Borders)
@@ -312,6 +309,9 @@ textarea {
 .absolute { position: absolute; }
 .sticky { position: sticky; }
 .top-0 { top: 0; }
+.top-3 { top: 0.75rem; }
+.right-3 { right: 0.75rem; }
+.left-3 { left: 0.75rem; }
 .inset-0 { inset: 0; }
 .bottom-4 { bottom: 1rem; }
 .right-5 { right: 1.25rem; }
@@ -325,24 +325,25 @@ textarea {
 .overflow-x-auto { overflow-x: auto; }
 .opacity-80 { opacity: 0.8; }
 .object-cover { object-fit: cover; }
+.object-contain { object-fit: contain; }
 .pointer-events-none { pointer-events: none; }
 .cursor-pointer { cursor: pointer; }
 
 .bg-white { background-color: var(--white); }
-.bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
-.backdrop-blur { backdrop-filter: blur(8px); }
+.bg-white\/95 { background-color: rgba(255, 255, 255, 0.96); }
+.backdrop-blur { backdrop-filter: blur(10px); }
 
 .bg-mist-50 { background-color: var(--mist-50); }
 .bg-mist-100 { background-color: var(--mist-100); }
 .bg-mist-200 { background-color: var(--mist-200); }
 
-.bg-ink-950\/50 { background-color: rgba(9, 14, 26, 0.5); }
+.bg-ink-950\/50 { background-color: rgba(3, 31, 28, 0.55); }
 .bg-ink-900 { background-color: var(--ink-900); }
 .bg-ink-800 { background-color: var(--ink-800); }
-.bg-ink-800\/80 { background-color: rgba(30, 41, 59, 0.8); }
+.bg-ink-800\/80 { background-color: rgba(6, 63, 53, 0.82); }
 
 .bg-brand-50 { background-color: var(--brand-50); }
-.bg-brand-50\/70 { background-color: rgba(240, 253, 244, 0.7); }
+.bg-brand-50\/70 { background-color: rgba(232, 248, 241, 0.75); }
 .bg-brand-100 { background-color: var(--brand-100); }
 .bg-brand-400 { background-color: var(--brand-400); }
 .bg-brand-500 { background-color: var(--brand-500); }
@@ -353,17 +354,17 @@ textarea {
 
 .bg-gradient-to-br { background-image: linear-gradient(to bottom right, var(--grad-from), var(--grad-to)); }
 .bg-gradient-to-l { background-image: linear-gradient(to left, var(--grad-from, var(--ink-900)), var(--grad-to, var(--brand-600))); }
-.bg-gradient-to-t { background-image: linear-gradient(to top, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.25), transparent); }
+.bg-gradient-to-t { background-image: linear-gradient(to top, rgba(5, 45, 41, 0.9), rgba(5, 45, 41, 0.25), transparent); }
 .from-ink-900 { --grad-from: var(--ink-900); }
 .from-ink-800 { --grad-from: var(--ink-800); }
 .to-ink-800 { --grad-to: var(--ink-800); }
 .to-ink-900 { --grad-to: var(--ink-900); }
 
 .text-white { color: var(--white); }
-.text-mist-50 { color: var(--mist-50); }
-.text-mist-200 { color: var(--mist-200); }
-.text-ink-900 { color: var(--ink-900); }
-.text-ink-800 { color: var(--ink-800); }
+.text-mist-50 { color: #F5F8F8; }
+.text-mist-200 { color: #C9DCD5; }
+.text-ink-900 { color: var(--ink-700); }
+.text-ink-800 { color: var(--ink-700); }
 .text-ink-700 { color: var(--ink-700); }
 .text-ink-600 { color: var(--ink-600); }
 .text-ink-500 { color: var(--ink-500); }
@@ -386,10 +387,10 @@ textarea {
 .border-mist-200 { border-color: var(--mist-200); }
 .border-mist-300 { border-color: var(--mist-300); }
 .border-slate-300 { border-color: var(--slate-300); }
-.border-ink-800 { border-color: var(--ink-800); }
-.border-ink-700 { border-color: var(--ink-700); }
-.border-ink-700\/80 { border-color: rgba(51, 65, 85, 0.8); }
-.border-ink-600 { border-color: var(--ink-600); }
+.border-ink-800 { border-color: #0D4B40; }
+.border-ink-700 { border-color: #135A4E; }
+.border-ink-700\/80 { border-color: rgba(25, 201, 154, 0.22); }
+.border-ink-600 { border-color: #1B6B5C; }
 .border-brand-100 { border-color: var(--brand-100); }
 .border-brand-200 { border-color: var(--brand-200); }
 .border-brand-500 { border-color: var(--brand-500); }
@@ -398,19 +399,24 @@ textarea {
 .divide-y > * + * { border-top: 1px solid var(--mist-200); }
 .divide-mist-200 > * + * { border-color: var(--mist-200); }
 
-.rounded-md { border-radius: 0.375rem; }
+.rounded-md { border-radius: 0.45rem; }
 .rounded-lg { border-radius: var(--radius-md); }
 .rounded-xl { border-radius: var(--radius-lg); }
+.rounded-2xl { border-radius: var(--radius-xl); }
+.rounded-3xl { border-radius: var(--radius-2xl); }
 .rounded-full { border-radius: 9999px; }
 .shadow-sm { box-shadow: var(--shadow-sm); }
+.shadow-card { box-shadow: var(--shadow-card); }
 
 /* ==========================================================================
    ۶. تایپوگرافی کاربردی (Typography Utilities)
    ========================================================================== */
 .text-\[11px\] { font-size: 11px; }
-.text-xs { font-size: 0.75rem; line-height: 1.25rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.5rem; }
-.text-base { font-size: 1rem; line-height: 1.6rem; }
+.text-\[13px\] { font-size: 13px; line-height: 1.5; }
+.text-\[15px\] { font-size: 15px; line-height: 1.6; }
+.text-xs { font-size: 0.75rem; line-height: 1.35rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.55rem; }
+.text-base { font-size: 1rem; line-height: 1.65rem; }
 .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
 .text-xl { font-size: 1.25rem; line-height: 1.85rem; }
 .text-2xl { font-size: 1.5rem; line-height: 2.1rem; }
@@ -422,8 +428,8 @@ textarea {
 .font-extrabold { font-weight: 800; }
 
 .leading-none { line-height: 1; }
-.leading-snug { line-height: 1.375; }
-.leading-relaxed { line-height: 1.7; }
+.leading-snug { line-height: 1.4; }
+.leading-relaxed { line-height: 1.75; }
 .tracking-tight { letter-spacing: -0.02em; }
 .tracking-wider { letter-spacing: 0.05em; }
 .tracking-\[0\.2em\] { letter-spacing: 0.2em; }
@@ -445,17 +451,17 @@ textarea {
    ۷. وضعیت‌های تعاملی (Hover & Transitions)
    ========================================================================== */
 .transition-colors { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
-.transition-transform { transition: transform 160ms ease; }
+.transition-transform { transition: transform 180ms ease; }
 .transition-all { transition: all 200ms ease; }
 
 .hover\:bg-brand-600:hover { background-color: var(--brand-600); }
 .hover\:bg-brand-700:hover { background-color: var(--brand-700); }
 .hover\:bg-brand-50:hover { background-color: var(--brand-50); }
 .hover\:bg-ink-800:hover { background-color: var(--ink-800); }
-.hover\:bg-ink-700:hover { background-color: var(--ink-700); }
+.hover\:bg-ink-700:hover { background-color: #0D5648; }
 .hover\:bg-mist-100:hover { background-color: var(--mist-100); }
 .hover\:bg-mist-200:hover { background-color: var(--mist-200); }
-.hover\:text-mist-50:hover { color: var(--mist-50); }
+.hover\:text-mist-50:hover { color: #F5F8F8; }
 .hover\:text-ink-900:hover { color: var(--ink-900); }
 .hover\:text-brand-600:hover { color: var(--brand-600); }
 .hover\:text-brand-700:hover { color: var(--brand-700); }
@@ -464,54 +470,196 @@ textarea {
 .hover\:border-brand-300:hover { border-color: var(--brand-300); }
 
 /* ==========================================================================
-   ۸. کامپوننت‌های اختصاصی قالب نوتان (Hero, Nav, Cards, Forms, WP/WC)
+   ۸. هدر و نوار بالایی نوتان (Utility Strip + Crisp Header)
    ========================================================================== */
-.hero-surface {
+.notan-topbar {
   background-color: var(--ink-900);
-  background-image:
-    radial-gradient(circle at 18% 22%, rgba(134, 239, 172, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 82% 78%, rgba(34, 197, 94, 0.10) 0%, transparent 40%),
-    linear-gradient(135deg, var(--ink-900) 0%, var(--ink-800) 100%);
+  color: #D2E8E0;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(25, 201, 154, 0.14);
 }
 
-.hero-grid {
-  background-image:
-    linear-gradient(to right, rgba(248, 250, 252, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 250, 252, 0.045) 1px, transparent 1px);
-  background-size: 44px 44px;
+.notan-topbar-inner {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* منوی ناوبری وردپرس */
+.notan-topbar-socials {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notan-topbar-socials a {
+  color: #A5D5C5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 150ms ease;
+}
+
+.notan-topbar-socials a:hover {
+  color: var(--brand-400);
+}
+
+.notan-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mist-200);
+}
+
+.notan-header-inner {
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.notan-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.notan-brand-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.notan-brand-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  color: var(--ink-900);
+}
+
+.notan-brand-sub {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--ink-500);
+}
+
 .notan-nav-list {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 0.35rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .notan-nav-list li a {
-  display: inline-block;
-  padding: 1.25rem 0;
-  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
   font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--ink-700);
+  font-weight: 600;
+  color: var(--ink-600);
   white-space: nowrap;
-  transition: color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
 .notan-nav-list li a:hover {
   color: var(--ink-900);
+  background-color: var(--mist-100);
 }
 
 .notan-nav-list li.current-menu-item a,
 .notan-nav-list li.current_page_item a,
 .notan-nav-list li.current-menu-ancestor a {
-  color: var(--ink-900);
+  background-color: var(--brand-500);
+  color: var(--white);
   font-weight: 700;
-  border-bottom-color: var(--brand-600);
+}
+
+.notan-header-icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--mist-200);
+  background: var(--mist-50);
+  color: var(--ink-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.notan-header-icon-btn:hover {
+  background: var(--brand-50);
+  border-color: var(--brand-300);
+  color: var(--brand-700);
+}
+
+.notan-cart-pill-count {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--brand-500);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.notan-notif-dot {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #EF4444;
+  border: 1.5px solid #ffffff;
+}
+
+.notan-header-auth-cta {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.notan-header-auth-cta:hover {
+  background: var(--brand-500);
+  color: #ffffff;
+}
+
+.notan-search-bar-drop {
+  background: #ffffff;
+  border-top: 1px solid var(--mist-200);
+  padding: 12px 0;
 }
 
 .notan-mobile-nav-list {
@@ -525,21 +673,487 @@ textarea {
 
 .notan-mobile-nav-list li a {
   display: block;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem 0.85rem;
   border-radius: var(--radius-md);
   font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--ink-800);
+  font-weight: 600;
+  color: var(--ink-700);
 }
 
 .notan-mobile-nav-list li a:hover,
 .notan-mobile-nav-list li.current-menu-item a {
-  background-color: var(--mist-100);
+  background-color: var(--brand-50);
   color: var(--brand-700);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* منوی فوتر وردپرس */
+/* ==========================================================================
+   ۹. بخش Hero اصلی، دوره‌ها، مربیان، فروشگاه و مجله (صفحه اصلی)
+   ========================================================================== */
+.hero-surface,
+.notan-hero-banner {
+  background-color: var(--ink-900);
+  background-image:
+    radial-gradient(circle at 22% 45%, rgba(25, 201, 154, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 80% 15%, rgba(0, 168, 120, 0.18) 0%, transparent 42%),
+    linear-gradient(125deg, #042521 0%, #052D29 48%, #063F35 100%);
+  color: #F5F8F8;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-grid {
+  background-image:
+    radial-gradient(rgba(25, 201, 154, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.notan-hero-highlight {
+  color: var(--brand-400);
+}
+
+.notan-hero-cta-primary {
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--brand-500);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.notan-hero-cta-primary:hover {
+  background: var(--brand-400);
+  color: #042521;
+}
+
+.notan-hero-cta-outline {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(8px);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.notan-hero-cta-outline:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--brand-400);
+}
+
+.notan-hero-visual-box {
+  position: relative;
+  min-height: 310px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(25, 201, 154, 0.24);
+  background: radial-gradient(circle at 50% 45%, rgba(25, 201, 154, 0.28), rgba(4, 37, 33, 0.92));
+}
+
+.notan-hero-glass-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.notan-hero-glass-card {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  padding: 16px 14px;
+  text-align: center;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.notan-hero-glass-card:hover {
+  border-color: rgba(25, 201, 154, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+
+.notan-hero-glass-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(25, 201, 154, 0.16);
+  color: var(--brand-400);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* سرعنوان بخش‌ها */
+.notan-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.notan-section-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notan-section-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.notan-section-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-600);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.notan-section-link:hover {
+  color: var(--brand-700);
+}
+
+/* کارت دوره‌های منتخب (شبیه رفرنس ۲) */
+.notan-course-grid-card {
+  background: #ffffff;
+  border: 1px solid var(--mist-200);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.notan-course-grid-card:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+
+.notan-course-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(135deg, #052D29 0%, #095043 100%);
+  overflow: hidden;
+}
+
+.notan-course-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.notan-emerald-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: var(--brand-500);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  z-index: 2;
+}
+
+.notan-soft-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* کارت افقی مربیان (شبیه رفرنس ۲) */
+.notan-coach-mini-card {
+  background: #ffffff;
+  border: 1px solid var(--mist-200);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.notan-coach-mini-card:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-card);
+}
+
+.notan-coach-avatar-sq {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ink-900);
+  color: var(--brand-400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.notan-coach-avatar-sq img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.notan-arrow-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* چیدمان ۵ تایی فروشگاه در صفحه اصلی (۱ بنر تیره + ۴ کارت محصول) */
+.notan-store-home-grid {
+  display: grid;
+  grid-template-columns: 1.55fr repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.notan-store-promo-card {
+  border-radius: 18px;
+  background: linear-gradient(145deg, #042521 0%, #063F35 60%, #09594A 100%);
+  color: #ffffff;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(25, 201, 154, 0.24);
+}
+
+/* کارت محصول استاندارد فروشگاه و صفحه اصلی */
+.notan-product-card {
+  background: #ffffff;
+  border: 1px solid var(--mist-200);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.notan-product-card:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-card);
+}
+
+.notan-product-img-box {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: var(--mist-50);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.notan-product-img-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.notan-wishlist-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid var(--mist-200);
+  background: #ffffff;
+  color: var(--ink-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.notan-wishlist-btn.is-liked,
+.notan-wishlist-btn:hover {
+  color: #DC2626;
+  border-color: #FECACA;
+  background: #FEF2F2;
+}
+
+.notan-cart-square-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand-500);
+  color: #ffffff;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease;
+}
+
+.notan-cart-square-btn:hover {
+  background: var(--brand-700);
+  color: #ffffff;
+}
+
+.notan-cart-square-btn.added {
+  background: var(--ink-900);
+  color: var(--brand-400);
+}
+
+/* بنر CTA پایانی صفحه اصلی */
+.notan-cta-banner {
+  border-radius: 22px;
+  background: linear-gradient(125deg, #042521 0%, #063F35 60%, #0A594A 100%);
+  color: #ffffff;
+  padding: 36px 32px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* کارت دسته‌بندی ۵ تایی (فروشگاه و مجله) */
+.notan-cat-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.notan-cat-tile {
+  background: #ffffff;
+  border: 1px solid var(--mist-200);
+  border-radius: 16px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-700);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.notan-cat-tile:hover,
+.notan-cat-tile.is-active {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+  color: var(--brand-800);
+  transform: translateY(-2px);
+}
+
+.notan-cat-tile-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--mist-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-600);
+  overflow: hidden;
+}
+
+.notan-cat-tile-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* چیدمان فروشگاه (سایدبار فیلتر راست + گرید محصول) */
+.notan-shop-layout {
+  display: grid;
+  grid-template-columns: 265px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.notan-shop-sidebar {
+  background: #ffffff;
+  border: 1px solid var(--mist-200);
+  border-radius: 18px;
+  padding: 18px;
+  position: sticky;
+  top: 86px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   ۱۰. فوتر نوتان (Reference 2 Deep-Green Multi-Column Footer)
+   ========================================================================== */
+.notan-footer {
+  background-color: var(--ink-900);
+  color: #D2E8E0;
+  border-top: 1px solid rgba(25, 201, 154, 0.16);
+  margin-top: auto;
+}
+
 .notan-footer-menu {
   list-style: none;
   margin: 0;
@@ -550,31 +1164,75 @@ textarea {
 }
 
 .notan-footer-menu li a {
-  font-size: 0.875rem;
-  color: var(--mist-200);
+  font-size: 0.85rem;
+  color: #B7D2C8;
   transition: color 160ms ease;
 }
 
 .notan-footer-menu li a:hover {
-  color: var(--brand-300);
+  color: var(--brand-400);
 }
 
-/* فرم ورود استاندارد وردپرس (wp_login_form) */
+.notan-newsletter-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.notan-newsletter-form input[type="email"] {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 13px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+.notan-newsletter-form input[type="email"]::placeholder {
+  color: #9BBDB0;
+}
+
+.notan-newsletter-submit {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: var(--brand-500);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.notan-newsletter-submit:hover {
+  background: var(--brand-400);
+  color: var(--ink-900);
+}
+
+/* ==========================================================================
+   ۱۱. فرم‌ها و کامپوننت‌های ووکامرس و صفحه‌بندی (Forms, WC, Pagination)
+   ========================================================================== */
 .notan-wp-login-wrap form#loginform {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.notan-wp-login-wrap form#loginform p {
-  margin: 0;
-}
+.notan-wp-login-wrap form#loginform p { margin: 0; }
 
 .notan-wp-login-wrap form#loginform label {
   display: block;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ink-800);
+  color: var(--ink-700);
   margin-bottom: 0.375rem;
 }
 
@@ -585,10 +1243,10 @@ textarea {
   height: 2.75rem;
   padding: 0 0.875rem;
   border-radius: var(--radius-md);
-  border: 1px solid var(--slate-300);
+  border: 1px solid var(--mist-300);
   background-color: var(--mist-50);
   font-size: 0.875rem;
-  color: var(--ink-900);
+  color: var(--ink-700);
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
@@ -596,7 +1254,7 @@ textarea {
 .notan-wp-login-wrap form#loginform input[type='password']:focus,
 .notan-input:focus {
   background-color: var(--white);
-  border-color: var(--brand-600);
+  border-color: var(--brand-500);
   outline: none;
 }
 
@@ -619,22 +1277,21 @@ textarea {
   padding: 0 1.5rem;
   border: none;
   border-radius: var(--radius-md);
-  background-color: var(--brand-600);
+  background-color: var(--brand-500);
   color: var(--white);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 160ms ease;
 }
 
-.notan-wp-login-wrap form#loginform input[type='submit'] {
-  width: 100%;
-}
+.notan-wp-login-wrap form#loginform input[type='submit'] { width: 100%; }
 
 .notan-wp-login-wrap form#loginform input[type='submit']:hover,
 .notan-btn-primary:hover {
   background-color: var(--brand-700);
+  color: var(--white);
 }
 
 .notan-custom-logo-wrap img {
@@ -655,7 +1312,7 @@ textarea {
   display: block;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ink-800);
+  color: var(--ink-700);
   margin-bottom: 0.375rem;
 }
 
@@ -672,9 +1329,9 @@ textarea {
 .notan-alert-success {
   padding: 0.875rem 1rem;
   border-radius: var(--radius-md);
-  border: 1px solid var(--brand-300);
+  border: 1px solid var(--brand-200);
   background-color: var(--brand-50);
-  color: var(--brand-900);
+  color: var(--brand-800);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
@@ -688,34 +1345,21 @@ textarea {
   gap: 0.5rem;
 }
 
-.notan-widget a:hover {
-  color: var(--brand-300);
-}
-
-/* دکمه افزودن به سبد ووکامرس در کارت محصول */
-.notan-wc-add-btn.loading {
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.notan-wc-add-btn.added {
-  background-color: var(--ink-900);
-  color: var(--brand-300);
-}
-
+.notan-wc-add-btn.loading { opacity: 0.7; pointer-events: none; }
+.notan-wc-add-btn.added { background-color: var(--ink-900); color: var(--brand-400); }
 .added_to_cart.wc-forward {
   display: inline-block;
-  margin-right: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  margin-right: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--brand-600);
 }
 
-/* استایل یکپارچه صفحات فروشگاه، محصول، سبد خرید و تسویه حساب ووکامرس (Mockups 19–23) */
+/* ووکامرس فروشگاه و صفحه محصول تکی مطابق رفرنس ۱ */
 .woocommerce ul.products {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 1.15rem;
   margin: 1rem 0;
   padding: 0;
   list-style: none;
@@ -724,10 +1368,10 @@ textarea {
 .woocommerce ul.products li.product {
   width: 100% !important;
   margin: 0 !important;
-  padding: 1rem;
+  padding: 0.95rem;
   background-color: var(--white);
   border: 1px solid var(--mist-200);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -736,29 +1380,36 @@ textarea {
 
 .woocommerce ul.products li.product:hover {
   border-color: var(--brand-300);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .woocommerce ul.products li.product img {
-  border-radius: var(--radius-md);
-  object-fit: cover;
-  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  object-fit: contain;
+  aspect-ratio: 1 / 1;
+  background: var(--mist-50);
+  padding: 8px;
   margin-bottom: 0.75rem;
 }
 
 .woocommerce ul.products li.product .woocommerce-loop-product__title {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  color: var(--ink-900);
-  margin: 0 0 0.5rem;
+  color: var(--ink-700);
+  margin: 0 0 0.4rem;
 }
 
 .woocommerce ul.products li.product .price,
 .woocommerce div.product p.price,
 .woocommerce div.product span.price {
-  color: var(--brand-700);
+  color: var(--ink-700);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.woocommerce div.product p.price {
+  font-size: 1.55rem;
+  margin: 0.65rem 0 1rem;
 }
 
 .woocommerce a.button,
@@ -768,11 +1419,11 @@ textarea {
 .woocommerce a.button.alt,
 .woocommerce button.button.alt,
 .woocommerce input.button.alt {
-  background-color: var(--brand-600);
+  background-color: var(--brand-500);
   color: var(--white);
   border-radius: var(--radius-md);
-  font-weight: 600;
-  padding: 0.625rem 1.125rem;
+  font-weight: 700;
+  padding: 0.7rem 1.25rem;
   border: none;
   cursor: pointer;
   transition: background-color 150ms ease;
@@ -788,16 +1439,201 @@ textarea {
   color: var(--white);
 }
 
+.woocommerce div.product {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.woocommerce div.product div.images,
+.woocommerce div.product div.summary {
+  width: 100% !important;
+  float: none !important;
+  margin: 0 !important;
+}
+
+.woocommerce div.product .woocommerce-tabs {
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+}
+
+.woocommerce div.product .related.products,
+.woocommerce div.product .upsells.products {
+  grid-column: 1 / -1;
+}
+
+/* گالری عمودی تصویر محصول مطابق صفحه محصول رفرنس ۱ */
+.woocommerce div.product div.images.woocommerce-product-gallery {
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.woocommerce div.product .flex-viewport,
+.woocommerce div.product div.images .woocommerce-product-gallery__wrapper {
+  flex: 1;
+  min-width: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--mist-200);
+  background: var(--mist-50);
+}
+
+.woocommerce div.product .flex-control-thumbs {
+  width: 78px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.woocommerce div.product .flex-control-thumbs li {
+  width: 100% !important;
+  float: none !important;
+}
+
+.woocommerce div.product .flex-control-thumbs li img {
+  border-radius: 10px;
+  border: 1.5px solid var(--mist-200);
+  background: var(--mist-50);
+  opacity: 0.78;
+}
+
+.woocommerce div.product .flex-control-thumbs li img.flex-active,
+.woocommerce div.product .flex-control-thumbs li img:hover {
+  border-color: var(--brand-500);
+  opacity: 1;
+}
+
+/* تب‌های زیرخط‌دار جزئیات محصول */
+.woocommerce div.product .woocommerce-tabs ul.tabs {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0 0 2px;
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid var(--mist-200);
+}
+
+.woocommerce div.product .woocommerce-tabs ul.tabs::before { display: none !important; }
+
+.woocommerce div.product .woocommerce-tabs ul.tabs li {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.woocommerce div.product .woocommerce-tabs ul.tabs li::before,
+.woocommerce div.product .woocommerce-tabs ul.tabs li::after { display: none !important; }
+
+.woocommerce div.product .woocommerce-tabs ul.tabs li a {
+  padding: 0.75rem 0.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-500);
+  border-bottom: 2.5px solid transparent;
+}
+
+.woocommerce div.product .woocommerce-tabs ul.tabs li.active a {
+  color: var(--brand-600);
+  font-weight: 800;
+  border-bottom-color: var(--brand-500);
+}
+
+.notan-wc-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  margin-bottom: 14px;
+}
+
+.notan-wc-stock-pill.is-out {
+  background: var(--crimson-50);
+  color: var(--crimson-700);
+}
+
+.notan-wc-specs-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 18px;
+  font-size: 13px;
+}
+
+.notan-wc-specs-table tr {
+  border-bottom: 1px solid var(--mist-200);
+}
+
+.notan-wc-specs-table th {
+  text-align: right;
+  padding: 8px 0;
+  color: var(--ink-500);
+  font-weight: 500;
+  width: 38%;
+}
+
+.notan-wc-specs-table td {
+  text-align: right;
+  padding: 8px 0;
+  color: var(--ink-700);
+  font-weight: 700;
+}
+
+.notan-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--mist-300);
+  border-radius: 10px;
+  background: var(--mist-50);
+  overflow: hidden;
+  height: 44px;
+}
+
+.notan-qty-stepper button {
+  width: 36px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink-700);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.notan-qty-stepper button:hover {
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.notan-qty-stepper input.qty {
+  width: 44px;
+  text-align: center;
+  border: none !important;
+  background: transparent !important;
+  font-weight: 700;
+  padding: 0 !important;
+}
+
 .woocommerce div.product .variations select,
 .woocommerce form .form-row input.input-text,
 .woocommerce form .form-row textarea,
 .woocommerce form .form-row select,
 .woocommerce table.cart td.actions .coupon .input-text {
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--slate-300);
+  border: 1px solid var(--mist-300);
   border-radius: var(--radius-md);
   background-color: var(--mist-50);
-  color: var(--ink-900);
+  color: var(--ink-700);
 }
 
 .woocommerce table.shop_table {
@@ -815,7 +1651,7 @@ textarea {
 
 .woocommerce-info,
 .woocommerce-message {
-  border-top-color: var(--brand-600);
+  border-top-color: var(--brand-500);
   background-color: var(--mist-50);
   border-radius: var(--radius-md);
 }
@@ -828,7 +1664,7 @@ select.wc-blocks-components-select__select {
   background-image: none !important;
 }
 
-/* حساب کاربری ووکامرس (My Account) و جدول سفارش‌ها */
+/* حساب کاربری ووکامرس */
 .woocommerce-account .woocommerce {
   display: grid;
   grid-template-columns: 1fr;
@@ -836,10 +1672,7 @@ select.wc-blocks-components-select__select {
 }
 
 .woocommerce-account .woocommerce::before,
-.woocommerce-account .woocommerce::after {
-  display: none !important;
-  content: none !important;
-}
+.woocommerce-account .woocommerce::after { display: none !important; content: none !important; }
 
 .woocommerce-account .woocommerce-MyAccount-navigation,
 .woocommerce-account .woocommerce-MyAccount-content {
@@ -864,9 +1697,7 @@ select.wc-blocks-components-select__select {
   background: var(--mist-50);
 }
 
-.woocommerce-MyAccount-navigation li + li {
-  border-top: 1px solid var(--mist-200);
-}
+.woocommerce-MyAccount-navigation li + li { border-top: 1px solid var(--mist-200); }
 
 .woocommerce-MyAccount-navigation li a {
   display: block;
@@ -882,34 +1713,7 @@ select.wc-blocks-components-select__select {
   color: var(--brand-700);
 }
 
-.woocommerce-MyAccount-content {
-  min-width: 0;
-}
-
-.woocommerce div.product div.images .woocommerce-product-gallery__wrapper {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--mist-200);
-}
-
-.woocommerce div.product .flex-control-thumbs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  padding: 0;
-  list-style: none;
-}
-
-.woocommerce div.product .flex-control-thumbs li {
-  width: 100% !important;
-  float: none !important;
-}
-
-.woocommerce div.product .flex-control-thumbs li img {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--mist-200);
-}
+.woocommerce-MyAccount-content { min-width: 0; }
 
 /* صفحه‌بندی وردپرس */
 .navigation.pagination .nav-links,
@@ -923,9 +1727,7 @@ select.wc-blocks-components-select__select {
   padding: 0;
 }
 
-.navigation.pagination .nav-links {
-  margin-top: 2.5rem;
-}
+.navigation.pagination .nav-links { margin-top: 2.5rem; }
 
 .navigation.pagination .page-numbers:not(ul) {
   display: inline-flex;
@@ -937,38 +1739,24 @@ select.wc-blocks-components-select__select {
   border-radius: var(--radius-md);
   border: 1px solid var(--mist-200);
   background-color: var(--white);
-  color: var(--ink-800);
+  color: var(--ink-700);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .navigation.pagination .page-numbers.current {
-  background-color: var(--ink-900);
-  border-color: var(--ink-900);
+  background-color: var(--brand-500);
+  border-color: var(--brand-500);
   color: var(--white);
 }
 
-.navigation.pagination a.page-numbers:hover {
-  background-color: var(--mist-100);
-}
+.navigation.pagination a.page-numbers:hover { background-color: var(--mist-100); }
 
-/* آکاردئون سرفصل‌های دوره و نوار پیشرفت صفحه تکی دوره */
-.notan-curriculum-summary {
-  list-style: none;
-  user-select: none;
-}
-
-.notan-curriculum-summary::-webkit-details-marker {
-  display: none;
-}
-
-.notan-curriculum-chevron {
-  transition: transform 180ms ease;
-}
-
-.notan-curriculum-topic[open] .notan-curriculum-chevron {
-  transform: rotate(180deg);
-}
+/* آکاردئون سرفصل‌های دوره و محتوای متنی */
+.notan-curriculum-summary { list-style: none; user-select: none; }
+.notan-curriculum-summary::-webkit-details-marker { display: none; }
+.notan-curriculum-chevron { transition: transform 180ms ease; }
+.notan-curriculum-topic[open] .notan-curriculum-chevron { transform: rotate(180deg); }
 
 .notan-course-progress-track {
   width: 100%;
@@ -981,15 +1769,14 @@ select.wc-blocks-components-select__select {
 .notan-course-progress-fill {
   height: 100%;
   border-radius: 9999px;
-  background-color: var(--brand-600);
+  background-color: var(--brand-500);
   transition: width 240ms ease;
 }
 
-/* محتوای نوشتاری ویرایشگر وردپرس */
 .notan-prose p {
   margin-top: 0;
   margin-bottom: 1rem;
-  line-height: 1.8;
+  line-height: 1.9;
   color: var(--ink-700);
 }
 
@@ -997,7 +1784,7 @@ select.wc-blocks-components-select__select {
 .notan-prose h3 {
   color: var(--ink-900);
   font-weight: 800;
-  margin-top: 1.5rem;
+  margin-top: 1.65rem;
   margin-bottom: 0.75rem;
 }
 
@@ -1008,9 +1795,93 @@ select.wc-blocks-components-select__select {
   color: var(--ink-700);
 }
 
+.notan-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--ink-500);
+}
+
+.notan-breadcrumb a {
+  color: var(--ink-600);
+  font-weight: 600;
+  transition: color 150ms ease;
+}
+
+.notan-breadcrumb a:hover {
+  color: var(--brand-700);
+}
+
+.notan-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  border: 1px solid var(--brand-200);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.notan-course-archive {
+  min-height: 55vh;
+}
+
+.notan-single-course {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+
 /* ==========================================================================
-   ۹. نقاط شکست واکنش‌گرا (Responsive Breakpoints: sm / md / lg)
+   ۱۲. نقاط شکست واکنش‌گرا (Responsive Breakpoints: sm / md / lg)
    ========================================================================== */
+@media (max-width: 1023px) {
+  .notan-hero-glass-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .notan-store-home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .notan-store-promo-card {
+    grid-column: 1 / -1;
+  }
+  .notan-cat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .notan-shop-layout {
+    grid-template-columns: 1fr;
+  }
+  .notan-shop-sidebar {
+    position: static;
+  }
+  .woocommerce div.product {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .notan-cat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .notan-store-home-grid {
+    grid-template-columns: 1fr;
+  }
+  .woocommerce div.product div.images.woocommerce-product-gallery {
+    flex-direction: column-reverse;
+  }
+  .woocommerce div.product .flex-control-thumbs {
+    width: 100%;
+    flex-direction: row;
+  }
+  .woocommerce div.product .flex-control-thumbs li {
+    width: 24% !important;
+  }
+}
+
 @media (min-width: 640px) {
   .sm\:inline { display: inline; }
   .sm\:flex { display: flex; }
@@ -1018,6 +1889,7 @@ select.wc-blocks-components-select__select {
   .sm\:items-center { align-items: center; }
   .sm\:items-end { align-items: flex-end; }
   .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .sm\:col-span-2 { grid-column: span 2 / span 2; }
@@ -1028,8 +1900,8 @@ select.wc-blocks-components-select__select {
   .sm\:p-6 { padding: 1.5rem; }
   .sm\:p-8 { padding: 2rem; }
   .sm\:h-80 { height: 20rem; }
-  .sm\:text-sm { font-size: 0.875rem; line-height: 1.5rem; }
-  .sm\:text-base { font-size: 1rem; line-height: 1.6rem; }
+  .sm\:text-sm { font-size: 0.875rem; line-height: 1.55rem; }
+  .sm\:text-base { font-size: 1rem; line-height: 1.65rem; }
   .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
   .sm\:text-xl { font-size: 1.25rem; line-height: 1.85rem; }
   .sm\:text-2xl { font-size: 1.5rem; line-height: 2.1rem; }
@@ -1045,7 +1917,11 @@ select.wc-blocks-components-select__select {
   .md\:items-center { align-items: center; }
   .md\:items-end { align-items: flex-end; }
   .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .md\:col-span-2 { grid-column: span 2 / span 2; }
   .md\:col-span-3 { grid-column: span 3 / span 3; }
   .md\:col-span-4 { grid-column: span 4 / span 4; }
   .md\:col-span-5 { grid-column: span 5 / span 5; }
@@ -1062,6 +1938,7 @@ select.wc-blocks-components-select__select {
   .lg\:pt-0 { padding-top: 0; }
   .lg\:border-t-0 { border-top-width: 0; }
   .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+  .lg\:py-16 { padding-top: 4rem; padding-bottom: 4rem; }
   .lg\:py-20 { padding-top: 5rem; padding-bottom: 5rem; }
   .lg\:pt-20 { padding-top: 5rem; }
   .lg\:pb-16 { padding-bottom: 4rem; }
@@ -1071,6 +1948,7 @@ select.wc-blocks-components-select__select {
   .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .lg\:col-span-2 { grid-column: span 2 / span 2; }
   .lg\:col-span-3 { grid-column: span 3 / span 3; }
@@ -1081,7 +1959,7 @@ select.wc-blocks-components-select__select {
   .lg\:col-span-8 { grid-column: span 8 / span 8; }
   .lg\:col-span-9 { grid-column: span 9 / span 9; }
   .lg\:col-span-10 { grid-column: span 10 / span 10; }
-  .lg\:text-\[3\.25rem\] { font-size: 3.1rem; line-height: 1.28; }
+  .lg\:text-\[3\.25rem\] { font-size: 3rem; line-height: 1.28; }
 }
 
 @media (prefers-reduced-motion: reduce) {

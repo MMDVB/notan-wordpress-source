@@ -235,9 +235,25 @@
 			return;
 		}
 
+		var mobileMenuToggle = ev.target.closest('[data-notan-mobile-menu-toggle]');
+		if (mobileMenuToggle) {
+			var mShell = mobileMenuToggle.closest('.notan-fe-shell');
+			var mAside = mShell ? mShell.querySelector('.notan-dash-aside') : null;
+			if (mAside) {
+				var isOpen = mAside.classList.toggle('is-drawer-open');
+				mobileMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			}
+			return;
+		}
+
 		var tabBtn = ev.target.closest('[data-notan-tab]');
 		if (tabBtn) {
-			activateTab(tabBtn.closest('.notan-fe-shell'), tabBtn.getAttribute('data-notan-tab'));
+			var tShell = tabBtn.closest('.notan-fe-shell');
+			activateTab(tShell, tabBtn.getAttribute('data-notan-tab'));
+			if (tShell) {
+				var openAside = tShell.querySelector('.notan-dash-aside.is-drawer-open');
+				if (openAside) openAside.classList.remove('is-drawer-open');
+			}
 			return;
 		}
 

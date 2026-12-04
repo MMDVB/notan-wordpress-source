@@ -54,7 +54,8 @@ class AuthService {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function register_athlete( array $input ) {
-		$rate = $this->rate_limiter->check( 'public_register', 6, 300 );
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$rate      = $this->rate_limiter->hit( 'public_register', $client_ip, 6, 300 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
 		}
@@ -192,7 +193,8 @@ class AuthService {
 	 * @return WP_User|WP_Error
 	 */
 	public function login( $identifier, $password, $remember = true ) {
-		$rate = $this->rate_limiter->check( 'public_login', 8, 300 );
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$rate      = $this->rate_limiter->hit( 'public_login', $client_ip, 8, 300 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
 		}
@@ -201,6 +203,14 @@ class AuthService {
 		$password   = (string) $password;
 		if ( '' === $identifier || '' === $password ) {
 			return new WP_Error( 'empty_credentials', __( 'نام کاربری/موبایل و رمز عبور الزامی است.', 'notan-academy' ) );
+		}
+
+		$norm_id = $this->normalize_rate_identifier( $identifier );
+		if ( '' !== $norm_id ) {
+			$acct_rate = $this->rate_limiter->hit( 'public_login_account', $norm_id, 8, 300 );
+			if ( is_wp_error( $acct_rate ) ) {
+				return $acct_rate;
+			}
 		}
 
 		$login_key = $identifier;
@@ -242,6 +252,10 @@ class AuthService {
 			return new WP_Error( 'account_suspended', __( 'حساب کاربری شما تعلیق شده است. لطفاً با پشتیبانی تماس بگیرید.', 'notan-academy' ) );
 		}
 
+		if ( '' !== $norm_id ) {
+			$this->rate_limiter->reset( 'public_login_account', $norm_id );
+		}
+
 		$this->audit->log( 'user_logged_in', 'auth', (int) $user->ID, array(), (int) $user->ID, 'info' );
 		return $user;
 	}
@@ -253,13 +267,21 @@ class AuthService {
 	 * @return true|WP_Error
 	 */
 	public function request_password_reset( $user_login ) {
-		$rate = $this->rate_limiter->check( 'password_reset', 4, 600 );
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$rate      = $this->rate_limiter->hit( 'password_reset', $client_ip, 4, 600 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
 		}
 		$user_login = sanitize_text_field( (string) $user_login );
 		if ( '' === $user_login ) {
 			return new WP_Error( 'empty_login', __( 'ایمیل یا نام کاربری را وارد کنید.', 'notan-academy' ) );
+		}
+		$norm_login = $this->normalize_rate_identifier( $user_login );
+		if ( '' !== $norm_login ) {
+			$target_rate = $this->rate_limiter->hit( 'password_reset_target', $norm_login, 4, 600 );
+			if ( is_wp_error( $target_rate ) ) {
+				return $target_rate;
+			}
 		}
 		if ( function_exists( 'retrieve_password' ) ) {
 			$res = retrieve_password( $user_login );
@@ -279,9 +301,17 @@ class AuthService {
 	 * @return true|WP_Error
 	 */
 	public function complete_password_reset( $login, $key, $new_password ) {
-		$rate = $this->rate_limiter->check( 'password_reset_complete', 5, 600 );
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$rate      = $this->rate_limiter->hit( 'password_reset_complete', $client_ip, 5, 600 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
+		}
+		$norm_login = $this->normalize_rate_identifier( $login );
+		if ( '' !== $norm_login ) {
+			$target_rate = $this->rate_limiter->hit( 'password_reset_complete_target', $norm_login, 5, 600 );
+			if ( is_wp_error( $target_rate ) ) {
+				return $target_rate;
+			}
 		}
 		$pw_ok = InputValidator::validate_password_strength( (string) $new_password );
 		if ( is_wp_error( $pw_ok ) ) {
@@ -295,6 +325,9 @@ class AuthService {
 			return $user;
 		}
 		reset_password( $user, (string) $new_password );
+		if ( '' !== $norm_login ) {
+			$this->rate_limiter->reset( 'password_reset_complete_target', $norm_login );
+		}
 		$this->audit->log( 'password_reset_completed', 'auth', (int) $user->ID, array(), (int) $user->ID, 'notice' );
 		return true;
 	}
@@ -307,8 +340,13 @@ class AuthService {
 	 * @return true|WP_Error
 	 */
 	public function send_mobile_otp( $user_id, $mobile = '' ) {
-		$user_id = absint( $user_id );
-		$rate    = $this->rate_limiter->check( 'otp_send_' . $user_id, 3, 300 );
+		$user_id   = absint( $user_id );
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$ip_rate   = $this->rate_limiter->hit( 'otp_send_ip', $client_ip, 6, 300 );
+		if ( is_wp_error( $ip_rate ) ) {
+			return $ip_rate;
+		}
+		$rate = $this->rate_limiter->hit( 'otp_send', 'user_' . $user_id, 3, 300 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
 		}
@@ -343,11 +381,16 @@ class AuthService {
 		if ( $user_id <= 0 ) {
 			return new WP_Error( 'invalid_user_id', __( 'کاربر معتبر نیست.', 'notan-academy' ) );
 		}
+		$rate = $this->rate_limiter->hit( 'otp_verify_user', 'user_' . $user_id, 6, 300 );
+		if ( is_wp_error( $rate ) ) {
+			return $rate;
+		}
 		$stored = get_transient( 'notan_otp_' . $user_id );
 		if ( ! $stored || ! hash_equals( (string) $stored, wp_hash( trim( (string) $code ) ) ) ) {
 			return new WP_Error( 'invalid_otp', __( 'کد تایید نامعتبر یا منقضی شده است.', 'notan-academy' ) );
 		}
 		delete_transient( 'notan_otp_' . $user_id );
+		$this->rate_limiter->reset( 'otp_verify_user', 'user_' . $user_id );
 
 		$repo = new \NotanAcademy\Repositories\AthleteRepository();
 		if ( $repo->find_by_user_id( $user_id ) ) {
@@ -368,9 +411,20 @@ class AuthService {
 			return new WP_Error( 'otp_disabled', __( 'ورود با کد یک‌بارمصرف پیامکی در تنظیمات آکادمی غیرفعال است.', 'notan-academy' ), array( 'status' => 403 ) );
 		}
 
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$ip_rate   = $this->rate_limiter->hit( 'otp_login_send', $client_ip, 6, 300 );
+		if ( is_wp_error( $ip_rate ) ) {
+			return $ip_rate;
+		}
+
 		$mob = InputValidator::validate_iran_phone( (string) $mobile );
 		if ( is_wp_error( $mob ) ) {
 			return $mob;
+		}
+
+		$mob_rate = $this->rate_limiter->hit( 'otp_send_mobile', $mob, 3, 300 );
+		if ( is_wp_error( $mob_rate ) ) {
+			return $mob_rate;
 		}
 
 		$user_id = $this->resolve_user_id_by_mobile( $mob );
@@ -407,12 +461,18 @@ class AuthService {
 			return new WP_Error( 'otp_disabled', __( 'ورود با کد یک‌بارمصرف پیامکی در تنظیمات آکادمی غیرفعال است.', 'notan-academy' ), array( 'status' => 403 ) );
 		}
 
+		$client_ip = $this->rate_limiter->get_client_ip();
+		$ip_rate   = $this->rate_limiter->hit( 'otp_verify_ip', $client_ip, 12, 300 );
+		if ( is_wp_error( $ip_rate ) ) {
+			return $ip_rate;
+		}
+
 		$mob = InputValidator::validate_iran_phone( (string) $mobile );
 		if ( is_wp_error( $mob ) ) {
 			return $mob;
 		}
 
-		$rate = $this->rate_limiter->check( 'otp_verify_' . $mob, 6, 300 );
+		$rate = $this->rate_limiter->hit( 'otp_verify', $mob, 6, 300 );
 		if ( is_wp_error( $rate ) ) {
 			return $rate;
 		}
@@ -433,6 +493,8 @@ class AuthService {
 			return $verified;
 		}
 
+		$this->rate_limiter->reset( 'otp_verify', $mob );
+
 		if ( function_exists( 'wp_set_current_user' ) && function_exists( 'wp_set_auth_cookie' ) ) {
 			wp_set_current_user( $user_id );
 			wp_set_auth_cookie( $user_id, true );
@@ -447,6 +509,25 @@ class AuthService {
 			'display_name' => ( $user instanceof WP_User ) ? $user->display_name : '',
 			'message'      => __( 'تایید موبایل و ورود با موفقیت انجام شد.', 'notan-academy' ),
 		);
+	}
+
+	/**
+	 * Normalize an authentication identifier (mobile, email, or login) for consistent rate limiting.
+	 *
+	 * @param string $identifier Raw identifier input.
+	 * @return string
+	 */
+	private function normalize_rate_identifier( $identifier ) {
+		$raw = trim( (string) $identifier );
+		if ( '' === $raw ) {
+			return '';
+		}
+		$mob = InputValidator::normalize_iran_phone( $raw );
+		if ( '' !== $mob ) {
+			return $mob;
+		}
+		$clean = sanitize_text_field( $raw );
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $clean, 'UTF-8' ) : strtolower( $clean );
 	}
 
 	/**

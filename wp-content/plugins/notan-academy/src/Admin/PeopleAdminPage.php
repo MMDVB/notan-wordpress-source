@@ -36,96 +36,333 @@ class PeopleAdminPage {
 			wp_die( esc_html__( 'دسترسی غیرمجاز.', 'notan-academy' ), '', array( 'response' => 403 ) );
 		}
 
-		$analytics = $this->container->get( 'analytics_service' );
-		$kpis      = $analytics->get_academy_overview_kpis();
-		$series    = $analytics->get_monthly_revenue_series();
-		$max_rev   = 1;
+		$analytics    = $this->container->get( 'analytics_service' );
+		$kpis         = $analytics->get_academy_overview_kpis();
+		$series       = $analytics->get_monthly_revenue_series();
+		$current_user = wp_get_current_user();
+		$user_name    = ! empty( $current_user->display_name ) ? $current_user->display_name : $current_user->user_login;
+		$jalali_today = Notan_Academy_Jalali::format_date( wp_date( 'Y-m-d' ) );
+
+		$max_rev = 1;
 		foreach ( $series as $pt ) {
 			if ( (int) $pt['amount'] > $max_rev ) {
 				$max_rev = (int) $pt['amount'];
 			}
 		}
+
+		$user_stats     = function_exists( 'count_users' ) ? count_users() : array();
+		$total_wp_users = isset( $user_stats['total_users'] ) ? (int) $user_stats['total_users'] : 0;
+		$avail_roles    = isset( $user_stats['avail_roles'] ) && is_array( $user_stats['avail_roles'] ) ? $user_stats['avail_roles'] : array();
+
+		$count_athletes = (int) ( $avail_roles['notan_athlete'] ?? 0 ) + (int) ( $avail_roles['subscriber'] ?? 0 );
+		$count_coaches  = (int) ( $avail_roles['notan_coach'] ?? 0 );
+		$count_staff    = (int) ( $avail_roles['administrator'] ?? 0 )
+			+ (int) ( $avail_roles['notan_academy_manager'] ?? 0 )
+			+ (int) ( $avail_roles['notan_finance_manager'] ?? 0 )
+			+ (int) ( $avail_roles['notan_receptionist'] ?? 0 );
+		$count_other    = max( 0, $total_wp_users - ( $count_athletes + $count_coaches + $count_staff ) );
+
+		$user_slices = array(
+			array(
+				'label' => __( 'ورزشکاران', 'notan-academy' ),
+				'count' => $count_athletes,
+				'color' => '#00A878',
+			),
+			array(
+				'label' => __( 'مربیان', 'notan-academy' ),
+				'count' => $count_coaches,
+				'color' => '#052D29',
+			),
+			array(
+				'label' => __( 'مدیران و کادر', 'notan-academy' ),
+				'count' => $count_staff,
+				'color' => '#19C99A',
+			),
+			array(
+				'label' => __( 'مشتریان / سایر', 'notan-academy' ),
+				'count' => $count_other,
+				'color' => '#BBE7D7',
+			),
+		);
+
+		$donut_circ   = 314.16; // 2 * pi * 50
+		$donut_total  = max( 1, $total_wp_users );
+		$donut_offset = 0.0;
+
+		$nav_items = array(
+			array(
+				'label' => __( 'پیشخوان', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-dashboard' ),
+				'cap'   => 'notan_manage_academy',
+				'active'=> true,
+			),
+			array(
+				'label' => __( 'ورزشکاران', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-athletes' ),
+				'cap'   => 'notan_view_athletes_basic',
+				'active'=> false,
+			),
+			array(
+				'label' => __( 'رشته‌ها و مربیان', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-sports-coaches' ),
+				'cap'   => 'notan_manage_academy',
+				'active'=> false,
+			),
+			array(
+				'label' => __( 'کلاس‌ها و حضور', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-classes' ),
+				'cap'   => 'notan_manage_class_attendance',
+				'active'=> false,
+			),
+			array(
+				'label' => __( 'دوره‌های آموزشی', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-courses' ),
+				'cap'   => 'notan_manage_classes',
+				'active'=> false,
+			),
+			array(
+				'label' => __( 'برنامه‌های تمرینی', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-training' ),
+				'cap'   => 'notan_manage_training_plans',
+				'active'=> false,
+			),
+			array(
+				'label' => __( 'بانک حرکات', 'notan-academy' ),
+				'url'   => admin_url( 'admin.php?page=notan-academy-exercises' ),
+				'cap'   => 'notan_manage_training_templates',
+				'active'=> false,
+			),
+		);
+
+		if ( class_exists( 'WooCommerce' ) ) {
+			$nav_items[] = array(
+				'label' => __( 'محصولات فروشگاه', 'notan-academy' ),
+				'url'   => admin_url( 'edit.php?post_type=product' ),
+				'cap'   => 'edit_products',
+				'active'=> false,
+			);
+			$nav_items[] = array(
+				'label' => __( 'سفارش‌ها', 'notan-academy' ),
+				'url'   => admin_url( 'edit.php?post_type=shop_order' ),
+				'cap'   => 'edit_shop_orders',
+				'active'=> false,
+			);
+		}
+
+		$nav_items[] = array(
+			'label' => __( 'اشتراک‌ها و مالی', 'notan-academy' ),
+			'url'   => admin_url( 'admin.php?page=notan-academy-finance' ),
+			'cap'   => 'notan_manage_subscriptions',
+			'active'=> false,
+		);
+		$nav_items[] = array(
+			'label' => __( 'گزارش‌ها', 'notan-academy' ),
+			'url'   => admin_url( 'admin.php?page=notan-academy-reports' ),
+			'cap'   => 'notan_manage_academy',
+			'active'=> false,
+		);
+		$nav_items[] = array(
+			'label' => __( 'تنظیمات', 'notan-academy' ),
+			'url'   => admin_url( 'admin.php?page=notan-academy-settings' ),
+			'cap'   => 'notan_manage_academy',
+			'active'=> false,
+		);
 		?>
 		<div class="wrap notan-admin-wrap" dir="rtl">
-			<h1 class="notan-admin-title"><?php esc_html_e( 'داشبورد مدیریتی آکادمی نوتان', 'notan-academy' ); ?></h1>
-			<p class="notan-admin-sub"><?php esc_html_e( 'آمار لحظه‌ای مبتنی بر رکوردهای واقعی دیتابیس آکادمی', 'notan-academy' ); ?></p>
-
-			<div class="notan-kpi-grid">
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'ورزشکاران فعال', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['athletes_active'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'مربیان فعال', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['coaches_active'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'کلاس‌های باز', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['classes_open'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'اشتراک‌های فعال', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['subscriptions_active'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'برنامه‌های تمرینی جاری', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['programs_active'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'گزارش‌های در انتظار بررسی', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['reports_pending'] ) ); ?></strong>
-				</div>
-				<div class="notan-kpi-card">
-					<span class="notan-kpi-label"><?php esc_html_e( 'جلسات حضور ثبت‌شده', 'notan-academy' ); ?></span>
-					<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['attendance_sessions'] ) ); ?></strong>
-				</div>
-				<?php if ( $this->permissions->can_view_financial_reports( null ) ) : ?>
-					<div class="notan-kpi-card notan-kpi-accent">
-						<span class="notan-kpi-label"><?php esc_html_e( 'درآمد خالص کل (تومان)', 'notan-academy' ); ?></span>
-						<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $kpis['net_revenue_toman'] ) ) ); ?></strong>
+			<div class="notan-admin-shell">
+				<aside class="notan-admin-aside" aria-label="<?php esc_attr_e( 'ناوبری پنل مدیریت نوتان', 'notan-academy' ); ?>">
+					<div class="notan-admin-brand">
+						<span class="notan-admin-brand-mark" aria-hidden="true">
+							<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11a8 8 0 0 1 16 0v9"/><path d="M9 20v-7a3 3 0 0 1 6 0v7"/></svg>
+						</span>
+						<div class="notan-admin-brand-text">
+							<strong class="notan-admin-brand-title">NOTAN Admin</strong>
+							<span class="notan-admin-brand-sub"><?php esc_html_e( 'پنل مدیریت آکادمی نوتان', 'notan-academy' ); ?></span>
+						</div>
 					</div>
-				<?php endif; ?>
-			</div>
 
-			<?php if ( $this->permissions->can_view_financial_reports( null ) ) : ?>
-				<div class="notan-card">
-					<h2><?php esc_html_e( 'روند درآمد خالص ۶ ماه اخیر (بر اساس دفتر کل پرداخت‌ها)', 'notan-academy' ); ?></h2>
-					<div class="notan-chart-bars">
-						<?php foreach ( $series as $point ) : ?>
-							<?php $pct = (int) round( ( (int) $point['amount'] / $max_rev ) * 100 ); ?>
-							<div class="notan-bar-col">
-								<div class="notan-bar-val"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $point['amount'] ) ) ); ?></div>
-								<div class="notan-bar-track"><div class="notan-bar-fill" style="height:<?php echo esc_attr( (string) max( 4, $pct ) ); ?>%"></div></div>
-								<div class="notan-bar-lbl"><?php echo esc_html( $point['month'] ); ?></div>
-							</div>
+					<nav class="notan-admin-nav">
+						<?php foreach ( $nav_items as $item ) : ?>
+							<?php if ( ! empty( $item['cap'] ) && ! current_user_can( $item['cap'] ) ) : ?>
+								<?php continue; ?>
+							<?php endif; ?>
+							<a href="<?php echo esc_url( $item['url'] ); ?>" class="notan-admin-nav-link <?php echo $item['active'] ? 'is-active' : ''; ?>">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+								<span><?php echo esc_html( $item['label'] ); ?></span>
+							</a>
 						<?php endforeach; ?>
-					</div>
-				</div>
-			<?php endif; ?>
+					</nav>
 
-			<div class="notan-card">
-				<h2><?php esc_html_e( 'ماتریس کنترل دسترسی ۷ نقش آکادمی (RBAC)', 'notan-academy' ); ?></h2>
-				<div style="overflow-x:auto;">
-					<table class="widefat striped">
-						<thead>
-							<tr>
-								<th><?php esc_html_e( 'نقش کاربری', 'notan-academy' ); ?></th>
-								<th><?php esc_html_e( 'دوره‌ها و حضوروغیاب', 'notan-academy' ); ?></th>
-								<th><?php esc_html_e( 'برنامه و بانک حرکت', 'notan-academy' ); ?></th>
-								<th><?php esc_html_e( 'مالی و اشتراک', 'notan-academy' ); ?></th>
-								<th><?php esc_html_e( 'محدوده دسترسی', 'notan-academy' ); ?></th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr><td><strong>مدیر کل (Administrator)</strong></td><td>دسترسی کامل</td><td>دسترسی کامل</td><td>کامل + مهاجرت تاییدشده</td><td>سراسری</td></tr>
-							<tr><td><strong>مدیر آکادمی (Academy Manager)</strong></td><td>کامل</td><td>کامل</td><td>مدیریت اشتراک (بدون بازپرداخت)</td><td>عملیاتی بدون ارتقای نقش</td></tr>
-							<tr><td><strong>مربی رسمی (Coach)</strong></td><td>فقط دوره‌ها و کلاس‌های محول‌شده</td><td>کامل برای شاگردان خود</td><td>عدم دسترسی</td><td>ایزوله‌شده به شاگردان خود</td></tr>
-							<tr><td><strong>مدیر مالی (Finance Manager)</strong></td><td>مشاهده پایه</td><td>عدم دسترسی</td><td>پرداخت، استرداد، گزارش</td><td>فقط مالی</td></tr>
-							<tr><td><strong>مسئول پذیرش (Receptionist)</strong></td><td>ثبت‌نام و حضوروغیاب</td><td>عدم دسترسی</td><td>مشاهده وضعیت عضویت</td><td>میز پذیرش</td></tr>
-							<tr><td><strong>ورزشکار (Athlete)</strong></td><td>دوره‌ها و جلسات خود</td><td>اجرا و ثبت تمرین خود</td><td>مشاهده اشتراک و پرداخت خود</td><td>حساب شخصی</td></tr>
-							<tr><td><strong>مشتری فروشگاه (Shop Customer)</strong></td><td>بدون دسترسی پنل تمرینی</td><td>عدم دسترسی</td><td>سفارش‌های فروشگاه ووکامرس</td><td>فروشگاه تجهیزات</td></tr>
-						</tbody>
-					</table>
+					<div class="notan-admin-aside-footer">
+						<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="notan-admin-nav-link notan-admin-logout">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+							<span><?php esc_html_e( 'خروج', 'notan-academy' ); ?></span>
+						</a>
+					</div>
+				</aside>
+
+				<div class="notan-admin-main">
+					<header class="notan-admin-topbar">
+						<div class="notan-admin-user">
+							<div class="notan-admin-avatar">
+								<?php echo get_avatar( $current_user->ID, 44 ); ?>
+							</div>
+							<div>
+								<h1 class="notan-admin-greeting">
+									<?php echo esc_html( sprintf( __( 'سلام %s 👋', 'notan-academy' ), $user_name ) ); ?>
+								</h1>
+								<p class="notan-admin-greeting-sub">
+									<?php esc_html_e( 'به پنل مدیریت آکادمی ورزشی نوتان خوش آمدید — آمار لحظه‌ای دیتابیس', 'notan-academy' ); ?>
+								</p>
+							</div>
+						</div>
+
+						<div class="notan-admin-topbar-actions">
+							<span class="notan-admin-date-pill">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+								<?php echo esc_html( $jalali_today ); ?>
+							</span>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=notan-academy-reports' ) ); ?>" class="notan-admin-icon-btn" title="<?php esc_attr_e( 'مرکز گزارش‌ها', 'notan-academy' ); ?>" aria-label="<?php esc_attr_e( 'مرکز گزارش‌ها', 'notan-academy' ); ?>">
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+							</a>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=notan-academy-settings' ) ); ?>" class="notan-admin-icon-btn" title="<?php esc_attr_e( 'تنظیمات آکادمی', 'notan-academy' ); ?>" aria-label="<?php esc_attr_e( 'تنظیمات آکادمی', 'notan-academy' ); ?>">
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+							</a>
+						</div>
+					</header>
+
+					<div class="notan-kpi-grid notan-kpi-grid--4">
+						<div class="notan-kpi-card">
+							<span class="notan-kpi-label"><?php esc_html_e( 'ورزشکاران فعال', 'notan-academy' ); ?></span>
+							<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['athletes_active'] ) ); ?></strong>
+						</div>
+						<div class="notan-kpi-card">
+							<span class="notan-kpi-label"><?php esc_html_e( 'مربیان فعال', 'notan-academy' ); ?></span>
+							<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['coaches_active'] ) ); ?></strong>
+						</div>
+						<div class="notan-kpi-card">
+							<span class="notan-kpi-label"><?php esc_html_e( 'اشتراک‌های فعال', 'notan-academy' ); ?></span>
+							<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['subscriptions_active'] ) ); ?></strong>
+						</div>
+						<?php if ( $this->permissions->can_view_financial_reports( null ) ) : ?>
+							<div class="notan-kpi-card notan-kpi-accent">
+								<span class="notan-kpi-label"><?php esc_html_e( 'درآمد خالص کل (تومان)', 'notan-academy' ); ?></span>
+								<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $kpis['net_revenue_toman'] ) ) ); ?></strong>
+							</div>
+						<?php else : ?>
+							<div class="notan-kpi-card notan-kpi-accent">
+								<span class="notan-kpi-label"><?php esc_html_e( 'کلاس‌های باز', 'notan-academy' ); ?></span>
+								<strong class="notan-kpi-value"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['classes_open'] ) ); ?></strong>
+							</div>
+						<?php endif; ?>
+					</div>
+
+					<div class="notan-admin-mini-stats">
+						<div class="notan-admin-mini-stat">
+							<span><?php esc_html_e( 'کلاس‌های باز', 'notan-academy' ); ?></span>
+							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['classes_open'] ) ); ?></strong>
+						</div>
+						<div class="notan-admin-mini-stat">
+							<span><?php esc_html_e( 'برنامه‌های تمرینی جاری', 'notan-academy' ); ?></span>
+							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['programs_active'] ) ); ?></strong>
+						</div>
+						<div class="notan-admin-mini-stat">
+							<span><?php esc_html_e( 'گزارش‌های در انتظار بررسی', 'notan-academy' ); ?></span>
+							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['reports_pending'] ) ); ?></strong>
+						</div>
+						<div class="notan-admin-mini-stat">
+							<span><?php esc_html_e( 'جلسات حضور ثبت‌شده', 'notan-academy' ); ?></span>
+							<strong><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $kpis['attendance_sessions'] ) ); ?></strong>
+						</div>
+					</div>
+
+					<div class="notan-admin-split-2">
+						<?php if ( $this->permissions->can_view_financial_reports( null ) ) : ?>
+							<div class="notan-card">
+								<h2><?php esc_html_e( 'روند درآمد خالص ۶ ماه اخیر (تومان)', 'notan-academy' ); ?></h2>
+								<div class="notan-chart-bars">
+									<?php foreach ( $series as $point ) : ?>
+										<?php $pct = (int) round( ( (int) $point['amount'] / $max_rev ) * 100 ); ?>
+										<div class="notan-bar-col">
+											<div class="notan-bar-val"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( number_format( (int) $point['amount'] ) ) ); ?></div>
+											<div class="notan-bar-track"><div class="notan-bar-fill" style="height:<?php echo esc_attr( (string) max( 6, $pct ) ); ?>%"></div></div>
+											<div class="notan-bar-lbl"><?php echo esc_html( $point['month'] ); ?></div>
+										</div>
+									<?php endforeach; ?>
+								</div>
+							</div>
+						<?php endif; ?>
+
+						<div class="notan-card">
+							<h2><?php esc_html_e( 'ترکیب کاربران آکادمی', 'notan-academy' ); ?></h2>
+							<div class="notan-admin-donut-wrap">
+								<div class="notan-admin-donut-box">
+									<svg width="152" height="152" viewBox="0 0 130 130" aria-hidden="true">
+										<circle cx="65" cy="65" r="50" fill="none" stroke="#E8F0ED" stroke-width="18" />
+										<?php if ( $total_wp_users > 0 ) : ?>
+											<?php foreach ( $user_slices as $slice ) : ?>
+												<?php if ( $slice['count'] <= 0 ) : ?>
+													<?php continue; ?>
+												<?php endif; ?>
+												<?php
+												$seg_len = ( $slice['count'] / $donut_total ) * $donut_circ;
+												$dash    = sprintf( '%.2f %.2f', $seg_len, $donut_circ );
+												$offset  = sprintf( '%.2f', -$donut_offset );
+												$donut_offset += $seg_len;
+												?>
+												<circle cx="65" cy="65" r="50" fill="none" stroke="<?php echo esc_attr( $slice['color'] ); ?>" stroke-width="18" stroke-dasharray="<?php echo esc_attr( $dash ); ?>" stroke-dashoffset="<?php echo esc_attr( $offset ); ?>" transform="rotate(-90 65 65)" />
+											<?php endforeach; ?>
+										<?php endif; ?>
+									</svg>
+									<div class="notan-admin-donut-center">
+										<strong class="notan-admin-donut-total"><?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $total_wp_users ) ); ?></strong>
+										<span class="notan-admin-donut-unit"><?php esc_html_e( 'نفر کاربر', 'notan-academy' ); ?></span>
+									</div>
+								</div>
+
+								<div class="notan-admin-legend">
+									<?php foreach ( $user_slices as $slice ) : ?>
+										<?php $share_pct = $total_wp_users > 0 ? (int) round( ( $slice['count'] / $total_wp_users ) * 100 ) : 0; ?>
+										<div class="notan-admin-legend-row">
+											<span class="notan-admin-legend-label">
+												<span class="notan-admin-legend-dot" style="background:<?php echo esc_attr( $slice['color'] ); ?>;"></span>
+												<?php echo esc_html( $slice['label'] ); ?>
+											</span>
+											<strong class="notan-admin-legend-val">
+												<?php echo esc_html( Notan_Academy_Jalali::to_persian_digits( $slice['count'] ) . ' (' . Notan_Academy_Jalali::to_persian_digits( $share_pct ) . '٪)' ); ?>
+											</strong>
+										</div>
+									<?php endforeach; ?>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="notan-card">
+						<h2><?php esc_html_e( 'ماتریس کنترل دسترسی ۷ نقش آکادمی (RBAC)', 'notan-academy' ); ?></h2>
+						<div style="overflow-x:auto;">
+							<table class="widefat striped">
+								<thead>
+									<tr>
+										<th><?php esc_html_e( 'نقش کاربری', 'notan-academy' ); ?></th>
+										<th><?php esc_html_e( 'دوره‌ها و حضوروغیاب', 'notan-academy' ); ?></th>
+										<th><?php esc_html_e( 'برنامه و بانک حرکت', 'notan-academy' ); ?></th>
+										<th><?php esc_html_e( 'مالی و اشتراک', 'notan-academy' ); ?></th>
+										<th><?php esc_html_e( 'محدوده دسترسی', 'notan-academy' ); ?></th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr><td><strong>مدیر کل (Administrator)</strong></td><td>دسترسی کامل</td><td>دسترسی کامل</td><td>کامل + مهاجرت تاییدشده</td><td>سراسری</td></tr>
+									<tr><td><strong>مدیر آکادمی (Academy Manager)</strong></td><td>کامل</td><td>کامل</td><td>مدیریت اشتراک (بدون بازپرداخت)</td><td>عملیاتی بدون ارتقای نقش</td></tr>
+									<tr><td><strong>مربی رسمی (Coach)</strong></td><td>فقط دوره‌ها و کلاس‌های محول‌شده</td><td>کامل برای شاگردان خود</td><td>عدم دسترسی</td><td>ایزوله‌شده به شاگردان خود</td></tr>
+									<tr><td><strong>مدیر مالی (Finance Manager)</strong></td><td>مشاهده پایه</td><td>عدم دسترسی</td><td>پرداخت، استرداد، گزارش</td><td>فقط مالی</td></tr>
+									<tr><td><strong>مسئول پذیرش (Receptionist)</strong></td><td>ثبت‌نام و حضوروغیاب</td><td>عدم دسترسی</td><td>مشاهده وضعیت عضویت</td><td>میز پذیرش</td></tr>
+									<tr><td><strong>ورزشکار (Athlete)</strong></td><td>دوره‌ها و جلسات خود</td><td>اجرا و ثبت تمرین خود</td><td>مشاهده اشتراک و پرداخت خود</td><td>حساب شخصی</td></tr>
+									<tr><td><strong>مشتری فروشگاه (Shop Customer)</strong></td><td>بدون دسترسی پنل تمرینی</td><td>عدم دسترسی</td><td>سفارش‌های فروشگاه ووکامرس</td><td>فروشگاه تجهیزات</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

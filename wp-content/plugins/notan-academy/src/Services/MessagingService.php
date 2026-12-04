@@ -145,27 +145,27 @@ class MessagingService {
 			return new WP_Error( 'notan_forbidden', __( 'فقط مربی یا مدیر می‌تواند یادداشت داخلی ثبت کند.', 'notan-academy' ), array( 'status' => 403 ) );
 		}
 
-		$body = InputValidator::sanitize_textarea( (string) ( $data['body'] ?? '' ), 4000 );
-		if ( '' === $body && empty( $file['name'] ) ) {
+		$has_file = UploadGuard::has_upload_payload( $file );
+		$body     = InputValidator::sanitize_textarea( (string) ( $data['body'] ?? '' ), 4000 );
+		if ( '' === $body && ! $has_file ) {
 			return new WP_Error( 'empty_message', __( 'متن پیام یا فایل پیوست الزامی است.', 'notan-academy' ) );
 		}
 
 		$attachment_id   = 0;
 		$attachment_meta = array();
-		if ( is_array( $file ) && ! empty( $file['name'] ) ) {
-			$valid = UploadGuard::validate_file_array( $file, UploadGuard::DEFAULT_MAX_BYTES, UploadGuard::WORKOUT_MEDIA_MIMES );
-			if ( is_wp_error( $valid ) ) {
-				return $valid;
+		if ( $has_file ) {
+			$uploaded = UploadGuard::upload_media( $file, UploadGuard::DEFAULT_MAX_BYTES, UploadGuard::WORKOUT_MEDIA_MIMES );
+			if ( is_wp_error( $uploaded ) ) {
+				return $uploaded;
 			}
-			$attachment_meta = $valid;
-			if ( function_exists( 'media_handle_sideload' ) ) {
-				$att = media_handle_sideload( $file, 0 );
-				if ( is_wp_error( $att ) ) {
-					return $att;
-				}
-				$attachment_id          = (int) $att;
-				$attachment_meta['url'] = function_exists( 'wp_get_attachment_url' ) ? (string) wp_get_attachment_url( $attachment_id ) : '';
-			}
+			$attachment_id   = (int) $uploaded['attachment_id'];
+			$attachment_meta = array(
+				'name' => $uploaded['name'],
+				'ext'  => $uploaded['ext'],
+				'type' => $uploaded['type'],
+				'size' => $uploaded['size'],
+				'url'  => $uploaded['url'],
+			);
 		}
 
 		$now = current_time( 'mysql' );

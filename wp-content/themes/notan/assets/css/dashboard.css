@@ -1,19 +1,15 @@
 /**
  * Notan Athlete Dashboard Styles (dashboard.css)
  *
- * استایل‌های اختصاصی و واکنش‌گرای پنل کاربری ورزشکار نوتان (RTL):
- * - فقط در صفحه داشبورد بارگذاری می‌شود تا سرعت سایر صفحات حفظ شود.
- * - کاملاً منطبق با پالت رنگی نوتان (سبز #22C55E، سرمه‌ای تیره #0F172A، سفید و خاکستری ملایم #F8FAFC).
+ * استایل‌های پنل کاربری نوتان (RTL، هماهنگ با پالت زمردی و سبز جنگلی تیره نوتان).
  */
 
-/* رنگ‌های وضعیت هشدار / خطا */
 .text-danger { color: #DC2626; }
 .text-danger-soft { color: #FCA5A5; }
 .bg-gradient-to-l {
-  background-image: linear-gradient(to left, var(--ink-900, #0F172A), var(--ink-800, #1E293B));
+  background-image: linear-gradient(to left, var(--forest-900, #052D29), var(--forest-800, #063F35));
 }
 
-/* نوار تب‌های اصلی داشبورد */
 .notan-dash-nav {
   display: flex;
   flex-wrap: wrap;
@@ -21,8 +17,8 @@
   gap: 0.5rem;
   padding: 0.375rem;
   background-color: var(--white, #FFFFFF);
-  border: 1px solid var(--mist-200, #E2E8F0);
-  border-radius: 0.75rem;
+  border: 1px solid var(--mist-200, #E5ECE9);
+  border-radius: 0.875rem;
   margin-bottom: 1.75rem;
 }
 
@@ -31,22 +27,22 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--ink-700, #334155);
+  color: var(--ink-700, #435652);
   white-space: nowrap;
   transition: background-color 160ms ease, color 160ms ease;
 }
 
 .notan-dash-nav-link:hover {
-  background-color: var(--mist-100, #F1F5F9);
-  color: var(--ink-900, #0F172A);
+  background-color: var(--brand-50, #E8F8F1);
+  color: var(--forest-900, #052D29);
 }
 
 .notan-dash-nav-link.is-active {
-  background-color: var(--ink-900, #0F172A);
-  color: var(--mist-50, #F8FAFC);
+  background-color: var(--forest-900, #052D29);
+  color: #FFFFFF;
 }
 
 .notan-dash-nav-badge {
@@ -59,16 +55,15 @@
   border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 700;
-  background-color: var(--brand-100, #DCFCE7);
-  color: var(--brand-900, #064E3B);
+  background-color: var(--brand-50, #E8F8F1);
+  color: var(--brand-800, #008F66);
 }
 
 .notan-dash-nav-link.is-active .notan-dash-nav-badge {
-  background-color: var(--brand-500, #22C55E);
+  background-color: var(--brand-700, #00A878);
   color: #FFFFFF;
 }
 
-/* نشانگر وضعیت جلسات روزانه (تکمیل شده / در حال انجام / پیش‌رو) */
 .notan-status-dot {
   width: 0.55rem;
   height: 0.55rem;
@@ -77,17 +72,9 @@
   flex-shrink: 0;
 }
 
-.notan-status-dot--completed {
-  background-color: var(--brand-500, #22C55E);
-}
-
-.notan-status-dot--in_progress {
-  background-color: #F59E0B;
-}
-
-.notan-status-dot--upcoming {
-  background-color: var(--slate-300, #CBD5E1);
-}
+.notan-status-dot--completed { background-color: var(--brand-700, #00A878); }
+.notan-status-dot--in_progress { background-color: #D97706; }
+.notan-status-dot--upcoming { background-color: var(--mist-300, #D1DDD8); }
 
 .bg-brand-500 .notan-status-dot--completed,
 .bg-brand-500 .notan-status-dot--in_progress,
@@ -95,7 +82,6 @@
   background-color: #FFFFFF;
 }
 
-/* جدول‌های واکنش‌گرا در داشبورد */
 .notan-dash-table {
   border-collapse: collapse;
   width: 100%;
@@ -118,13 +104,11 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* اسلایدر گزارش هفتگی */
 .notan-range {
-  accent-color: var(--brand-500, #22C55E);
+  accent-color: var(--brand-700, #00A878);
   cursor: pointer;
 }
 
-/* نوار پیشرفت */
 .h-2 { height: 0.5rem; }
 .self-start { align-self: flex-start; }
 .text-left { text-align: left; }
